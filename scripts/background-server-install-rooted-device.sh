@@ -1,8 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-SERIAL="${1:-REDACTED_ANDROID_SERIAL}"
-APK="${2:-app/build/outputs/apk/debug/app-debug.apk}"
+SERIAL="${1:-${ROOTTOOLS_DEVICE_SERIAL:-}}"
+if [[ -z "$SERIAL" ]]; then
+  echo "Usage: $0 DEVICE_SERIAL (or set ROOTTOOLS_DEVICE_SERIAL)" >&2
+  exit 2
+fi
+APK="${2:-companion/background-server/build/outputs/apk/debug/background-server-debug.apk}"
 REMOTE_APK="/data/local/tmp/BackgroundServer-debug.apk"
 
 if [[ ! -f "$APK" ]]; then
