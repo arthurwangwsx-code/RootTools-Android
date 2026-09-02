@@ -4,6 +4,8 @@
   "candidateVersionName": "0.6.0-beta.1",
   "deviceRole": "redmi-first",
   "device": "Redmi Mi 9T Pro",
+  "candidateCommit": "",
+  "candidateRunId": null,
   "validatedAt": "",
   "artifactSha256": "",
   "cases": {

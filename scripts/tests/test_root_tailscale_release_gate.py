@@ -3,6 +3,7 @@ from __future__ import annotations
 import importlib.util
 import hashlib
 import json
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -39,6 +40,8 @@ class RootTailscaleReleaseGateTest(unittest.TestCase):
             "candidateVersionName": "0.6.0-beta.1",
             "deviceRole": "redmi-first",
             "device": "Redmi Mi 9T Pro",
+            "candidateCommit": "1" * 40,
+            "candidateRunId": 123456789,
             "validatedAt": "2026-09-02T12:00:00+08:00",
             "artifactSha256": hashlib.sha256(self.artifact.read_bytes()).hexdigest(),
             "cases": {
@@ -73,6 +76,17 @@ class RootTailscaleReleaseGateTest(unittest.TestCase):
 
         self.assertTrue(any("version name" in error for error in errors))
 
+    def test_candidate_identity_must_be_complete(self) -> None:
+        payload = self.complete_evidence()
+        payload["candidateCommit"] = "not-a-commit"
+        payload["candidateRunId"] = 0
+        self.write_evidence(payload)
+
+        errors = gate.validate(self.evidence, self.properties)
+
+        self.assertTrue(any("candidateCommit" in error for error in errors))
+        self.assertTrue(any("candidateRunId" in error for error in errors))
+
     def test_exact_artifact_hash_is_required_when_artifact_is_supplied(self) -> None:
         payload = self.complete_evidence()
         payload["artifactSha256"] = "a" * 64
@@ -103,18 +117,66 @@ class RootTailscaleReleaseGateTest(unittest.TestCase):
             workflow.index("gh release create"),
         )
         artifact_gate = (
-            "python3 scripts/root_tailscale_release_gate.py "
-            "--artifact app/build/outputs/apk/release/app-release.apk"
+            "python3 scripts/root_tailscale_release_gate.py --verify-source "
+            "--artifact candidate/RootTools-Android.apk"
         )
         self.assertIn(artifact_gate, normalized_workflow)
+        self.assertIn("candidate/candidate-metadata.json", workflow)
         self.assertGreater(
             normalized_workflow.index(artifact_gate),
-            normalized_workflow.index("Build signed suite release APKs"),
+            normalized_workflow.index("Download exact validated candidate"),
         )
         self.assertLess(
             normalized_workflow.index(artifact_gate),
             normalized_workflow.index("Publish GitHub Release"),
         )
+
+    def test_candidate_workflow_builds_signed_artifact_without_publishing(self) -> None:
+        workflow = (ROOT / ".github" / "workflows" / "candidate-android.yml").read_text(
+            encoding="utf-8"
+        )
+
+        self.assertIn("workflow_dispatch:", workflow)
+        self.assertIn("Build signed suite candidate", workflow)
+        self.assertIn("actions/upload-artifact@v4", workflow)
+        self.assertNotIn("gh release create", workflow)
+        self.assertNotIn("push:", workflow)
+
+    def test_source_drift_allows_only_receipt_documents(self) -> None:
+        repo = self.root / "repo"
+        repo.mkdir()
+        self.git(repo, "init")
+        self.git(repo, "config", "user.email", "roottools-test@example.invalid")
+        self.git(repo, "config", "user.name", "RootTools Test")
+        (repo / "app.txt").write_text("candidate\n", encoding="utf-8")
+        receipt = repo / "docs" / "validation" / "root-tailscale-release-gate.json"
+        receipt.parent.mkdir(parents=True)
+        receipt.write_text("{}\n", encoding="utf-8")
+        self.git(repo, "add", "app.txt", str(receipt.relative_to(repo)))
+        self.git(repo, "commit", "-m", "candidate")
+        candidate = self.git(repo, "rev-parse", "HEAD").strip()
+
+        receipt.write_text('{"status":"pass"}\n', encoding="utf-8")
+        self.git(repo, "add", str(receipt.relative_to(repo)))
+        self.git(repo, "commit", "-m", "receipt")
+        self.assertEqual([], gate.validate_source(repo, candidate))
+
+        (repo / "app.txt").write_text("changed after validation\n", encoding="utf-8")
+        self.git(repo, "add", "app.txt")
+        self.git(repo, "commit", "-m", "source drift")
+        errors = gate.validate_source(repo, candidate)
+        self.assertTrue(any("app.txt" in error for error in errors))
+
+    @staticmethod
+    def git(repo: Path, *args: str) -> str:
+        result = subprocess.run(
+            ["git", *args],
+            cwd=repo,
+            check=True,
+            capture_output=True,
+            text=True,
+        )
+        return result.stdout
 
 
 if __name__ == "__main__":

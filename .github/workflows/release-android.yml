@@ -7,6 +7,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: release-android-${{ github.ref }}
@@ -18,9 +19,6 @@ jobs:
     timeout-minutes: 45
     env:
       RELEASE_TAG: ${{ github.ref_name }}
-      ROOTTOOLS_KEYSTORE_PATH: /tmp/roottools-android-release.jks
-      ROOTTOOLS_KEYSTORE_PASSWORD: ${{ secrets.ROOTTOOLS_KEYSTORE_PASSWORD }}
-      ROOTTOOLS_KEY_ALIAS: ${{ secrets.ROOTTOOLS_KEY_ALIAS }}
 
     steps:
       - name: Validate requested tag
@@ -64,18 +62,6 @@ jobs:
           test -x "$SDKMANAGER"
           "$SDKMANAGER" "ndk;28.2.13676358"
 
-      - name: Restore release signing key
-        shell: bash
-        env:
-          ROOTTOOLS_KEYSTORE_B64: ${{ secrets.ROOTTOOLS_KEYSTORE_B64 }}
-        run: |
-          set -euo pipefail
-          test -n "$ROOTTOOLS_KEYSTORE_B64"
-          test -n "$ROOTTOOLS_KEYSTORE_PASSWORD"
-          test -n "$ROOTTOOLS_KEY_ALIAS"
-          printf '%s' "$ROOTTOOLS_KEYSTORE_B64" | base64 --decode > "$ROOTTOOLS_KEYSTORE_PATH"
-          chmod 600 "$ROOTTOOLS_KEYSTORE_PATH"
-
       - name: Repository quality guard
         run: python3 scripts/quality_guard.py
 
@@ -86,7 +72,7 @@ jobs:
         run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 
       - name: Redmi-first Root Tailscale acceptance gate
-        run: python3 scripts/root_tailscale_release_gate.py
+        run: python3 scripts/root_tailscale_release_gate.py --verify-source
 
       - name: Unit tests and lint
         run: >-
@@ -94,6 +80,7 @@ jobs:
           :core:privilege:test
           :app:testDebugUnitTest
           :app:lintDebug
+          :app:koverXmlReportDebug
           :feature:network-inspection:test
           :companion:hyperos-credential-fix:lintDebug
           :companion:background-server:testDebugUnitTest
@@ -101,31 +88,74 @@ jobs:
           :companion:nfc-tools:testDebugUnitTest
           :companion:nfc-tools:lintDebug
 
-      - name: Build signed suite release APKs
-        run: >-
-          gradle
-          :app:assembleRelease
-          :companion:hyperos-credential-fix:assembleRelease
-          :companion:background-server:assembleRelease
-          :companion:nfc-tools:assembleRelease
+      - name: Core coverage guard
+        run: python3 scripts/coverage_guard.py
 
-      - name: Verify and stage suite APKs
+      - name: Download exact validated candidate
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          candidate_run_id="$(python3 -c 'import json; print(json.load(open("docs/validation/root-tailscale-release-gate.json"))["candidateRunId"])')"
+          candidate_commit="$(python3 -c 'import json; print(json.load(open("docs/validation/root-tailscale-release-gate.json"))["candidateCommit"])')"
+          test "$(gh run view "$candidate_run_id" --json conclusion --jq .conclusion)" = "success"
+          test "$(gh run view "$candidate_run_id" --json event --jq .event)" = "workflow_dispatch"
+          test "$(gh run view "$candidate_run_id" --json workflowName --jq .workflowName)" = "Build Android Validation Candidate"
+          test "$(gh run view "$candidate_run_id" --json headSha --jq .headSha)" = "$candidate_commit"
+          gh run download "$candidate_run_id" --name roottools-suite-candidate --dir candidate
+          python3 - "$candidate_commit" "$candidate_run_id" <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          metadata = json.loads(Path("candidate/candidate-metadata.json").read_text(encoding="utf-8"))
+          properties = {}
+          for line in Path("gradle.properties").read_text(encoding="utf-8").splitlines():
+              if "=" in line and not line.lstrip().startswith("#"):
+                  key, value = line.split("=", 1)
+                  properties[key.strip()] = value.strip()
+          assert metadata == {
+              "schemaVersion": 1,
+              "candidateCommit": sys.argv[1],
+              "candidateRunId": int(sys.argv[2]),
+              "candidateVersionCode": int(properties["rootToolsVersionCode"]),
+              "candidateVersionName": properties["rootToolsVersionName"],
+          }
+          PY
+
+      - name: Verify and stage exact candidate APKs
         shell: bash
         run: |
           set -euo pipefail
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
+          AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -1)"
           test -x "$APKSIGNER"
+          test -x "$AAPT"
+          (cd candidate && sha256sum -c ./*.apk.sha256)
+          VERSION_NAME="$(sed -n 's/^rootToolsVersionName=//p' gradle.properties)"
+          VERSION_CODE="$(sed -n 's/^rootToolsVersionCode=//p' gradle.properties)"
           mkdir -p dist
           declare -a artifacts=(
-            "app/build/outputs/apk/release/app-release.apk|RootTools-Android"
-            "companion/background-server/build/outputs/apk/release/background-server-release.apk|RootTools-Background-Server"
-            "companion/hyperos-credential-fix/build/outputs/apk/release/hyperos-credential-fix-release.apk|RootTools-HyperOS-Credential-Fix"
-            "companion/nfc-tools/build/outputs/apk/release/nfc-tools-release.apk|RootTools-NFC-Lab"
+            "candidate/RootTools-Android.apk|RootTools-Android"
+            "candidate/RootTools-Background-Server.apk|RootTools-Background-Server"
+            "candidate/RootTools-HyperOS-Credential-Fix.apk|RootTools-HyperOS-Credential-Fix"
+            "candidate/RootTools-NFC-Lab.apk|RootTools-NFC-Lab"
           )
+          expected_certificate=""
           for artifact in "${artifacts[@]}"; do
             IFS='|' read -r apk product <<< "$artifact"
             test -s "$apk"
-            "$APKSIGNER" verify --verbose --print-certs "$apk"
+            certificate="$($APKSIGNER verify --verbose --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n 1)"
+            test -n "$certificate"
+            if [[ -z "$expected_certificate" ]]; then
+              expected_certificate="$certificate"
+            else
+              test "$certificate" = "$expected_certificate"
+            fi
+            badging="$($AAPT dump badging "$apk" | head -n 1)"
+            grep -Fq "versionCode='$VERSION_CODE'" <<< "$badging"
+            grep -Fq "versionName='$VERSION_NAME'" <<< "$badging"
             out="dist/${product}-${RELEASE_TAG}.apk"
             cp "$apk" "$out"
             filename="$(basename "$out")"
@@ -135,7 +165,8 @@ jobs:
       - name: Bind signed RootTools APK to Redmi receipt
         run: >-
           python3 scripts/root_tailscale_release_gate.py
-          --artifact app/build/outputs/apk/release/app-release.apk
+          --verify-source
+          --artifact candidate/RootTools-Android.apk
 
       - name: Publish GitHub Release
         shell: bash

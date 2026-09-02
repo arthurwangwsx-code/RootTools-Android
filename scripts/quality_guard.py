@@ -283,14 +283,25 @@ def main() -> int:
             )
 
     release_workflow = (ROOT / ".github" / "workflows" / "release-android.yml").read_text(encoding="utf-8")
+    candidate_workflow = (ROOT / ".github" / "workflows" / "candidate-android.yml").read_text(encoding="utf-8")
     build_script = (ROOT / "scripts" / "build.sh").read_text(encoding="utf-8")
     for task in SUITE_RELEASE_TASKS:
-        if task not in release_workflow:
-            errors.append(f"GitHub Release no longer builds the suite task: {task}")
+        if task not in candidate_workflow:
+            errors.append(f"GitHub validation candidate no longer builds the suite task: {task}")
         if task not in build_script:
             errors.append(f"local full build no longer builds the suite task: {task}")
-    if ":core:privilege:test" not in release_workflow or ":core:privilege:test" not in build_script:
-        errors.append("shared privilege core tests must gate local and GitHub suite releases")
+    if any(task in release_workflow for task in SUITE_RELEASE_TASKS):
+        errors.append("GitHub Release must reuse the exact validated APKs instead of rebuilding them")
+    for source in (candidate_workflow, release_workflow, build_script):
+        if ":core:privilege:test" not in source:
+            errors.append("shared privilege core tests must gate local, candidate, and release paths")
+    for marker in (
+        "Download exact validated candidate",
+        "--artifact candidate/RootTools-Android.apk",
+        "gh run download",
+    ):
+        if marker not in release_workflow:
+            errors.append(f"GitHub Release exact-candidate contract is missing: {marker}")
 
     default_strings_path = ROOT / "app" / "src" / "main" / "res" / "values" / "strings.xml"
     zh_strings_path = ROOT / "app" / "src" / "main" / "res" / "values-zh-rCN" / "strings.xml"

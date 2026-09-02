@@ -1,0 +1,149 @@
+name: Build Android Validation Candidate
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: candidate-android-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      ROOTTOOLS_KEYSTORE_PATH: /tmp/roottools-android-release.jks
+      ROOTTOOLS_KEYSTORE_PASSWORD: ${{ secrets.ROOTTOOLS_KEYSTORE_PASSWORD }}
+      ROOTTOOLS_KEY_ALIAS: ${{ secrets.ROOTTOOLS_KEY_ALIAS }}
+
+    steps:
+      - name: Checkout exact candidate commit
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.5.0'
+
+      - name: Install NFC native bridge NDK
+        shell: bash
+        run: |
+          set -euo pipefail
+          SDKMANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$SDKMANAGER"
+          "$SDKMANAGER" "ndk;28.2.13676358"
+
+      - name: Restore release signing key
+        shell: bash
+        env:
+          ROOTTOOLS_KEYSTORE_B64: ${{ secrets.ROOTTOOLS_KEYSTORE_B64 }}
+        run: |
+          set -euo pipefail
+          test -n "$ROOTTOOLS_KEYSTORE_B64"
+          test -n "$ROOTTOOLS_KEYSTORE_PASSWORD"
+          test -n "$ROOTTOOLS_KEY_ALIAS"
+          printf '%s' "$ROOTTOOLS_KEYSTORE_B64" | base64 --decode > "$ROOTTOOLS_KEYSTORE_PATH"
+          chmod 600 "$ROOTTOOLS_KEYSTORE_PATH"
+
+      - name: Repository quality guard
+        run: python3 scripts/quality_guard.py
+
+      - name: Privileged security guard
+        run: python3 scripts/security_guard.py
+
+      - name: Script unit tests
+        run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
+
+      - name: Unit tests and lint
+        run: >-
+          gradle
+          :core:privilege:test
+          :app:testDebugUnitTest
+          :app:lintDebug
+          :app:koverXmlReportDebug
+          :feature:network-inspection:test
+          :companion:hyperos-credential-fix:lintDebug
+          :companion:background-server:testDebugUnitTest
+          :companion:background-server:lintDebug
+          :companion:nfc-tools:testDebugUnitTest
+          :companion:nfc-tools:lintDebug
+
+      - name: Core coverage guard
+        run: python3 scripts/coverage_guard.py
+
+      - name: Build signed suite candidate
+        run: >-
+          gradle
+          :app:assembleRelease
+          :companion:hyperos-credential-fix:assembleRelease
+          :companion:background-server:assembleRelease
+          :companion:nfc-tools:assembleRelease
+
+      - name: Verify and stage signed candidate
+        shell: bash
+        run: |
+          set -euo pipefail
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -1)"
+          test -x "$APKSIGNER"
+          mkdir -p dist
+          declare -a artifacts=(
+            "app/build/outputs/apk/release/app-release.apk|RootTools-Android.apk"
+            "companion/background-server/build/outputs/apk/release/background-server-release.apk|RootTools-Background-Server.apk"
+            "companion/hyperos-credential-fix/build/outputs/apk/release/hyperos-credential-fix-release.apk|RootTools-HyperOS-Credential-Fix.apk"
+            "companion/nfc-tools/build/outputs/apk/release/nfc-tools-release.apk|RootTools-NFC-Lab.apk"
+          )
+          expected_certificate=""
+          for artifact in "${artifacts[@]}"; do
+            IFS='|' read -r apk filename <<< "$artifact"
+            test -s "$apk"
+            certificate="$($APKSIGNER verify --verbose --print-certs "$apk" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | head -n 1)"
+            test -n "$certificate"
+            if [[ -z "$expected_certificate" ]]; then
+              expected_certificate="$certificate"
+            else
+              test "$certificate" = "$expected_certificate"
+            fi
+            cp "$apk" "dist/$filename"
+            (cd dist && sha256sum "$filename" > "${filename}.sha256")
+          done
+          CANDIDATE_COMMIT="$GITHUB_SHA" CANDIDATE_RUN_ID="$GITHUB_RUN_ID" python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          properties = {}
+          for line in Path("gradle.properties").read_text(encoding="utf-8").splitlines():
+              if "=" in line and not line.lstrip().startswith("#"):
+                  key, value = line.split("=", 1)
+                  properties[key.strip()] = value.strip()
+          payload = {
+              "schemaVersion": 1,
+              "candidateCommit": os.environ["CANDIDATE_COMMIT"],
+              "candidateRunId": int(os.environ["CANDIDATE_RUN_ID"]),
+              "candidateVersionCode": int(properties["rootToolsVersionCode"]),
+              "candidateVersionName": properties["rootToolsVersionName"],
+          }
+          Path("dist/candidate-metadata.json").write_text(
+              json.dumps(payload, indent=2) + "\n",
+              encoding="utf-8",
+          )
+          PY
+
+      - name: Upload signed validation candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: roottools-suite-candidate
+          path: dist/
+          if-no-files-found: error
+          retention-days: 90
