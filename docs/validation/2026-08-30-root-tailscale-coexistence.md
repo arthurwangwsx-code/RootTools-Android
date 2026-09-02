@@ -3,8 +3,8 @@
 ## 1. Scope
 
 - Feature / Change：Root Tailscale userspace Serve、root TUN 原生路由、强健康判定、显式第三方 VPN 边界和可撤销启动恢复
-- Commit / Branch：`main`，实现与测试 `1cd8a71`
-- APK / Version：下一轮真机使用 `0.6.0-beta.1` / versionCode 6 同签名发布候选；tag / Release 仍须等待红米验收
+- Commit / Branch：`main`；基础实现 `1cd8a71`，离线生命周期加固 `e2e339a`，发布门 `9a8f312`
+- APK / Version：下一轮真机须使用当前源码生成的 `0.6.0-beta.1` / versionCode 6 同签名候选；tag / Release 仍须等待红米验收
 
 ## 2. Environment
 
@@ -14,20 +14,23 @@
 - VPN App：Surfboard `mobile-2.24.4 (Build 250)`；官方 Tailscale Android `1.102.2`
 - Root sidecar：官方 ARM64 `tailscale` / `tailscaled` `1.102.3`
 - External peer：Mac Tailscale backend `Running`，作为 ping / ADB 的 tailnet 外部观测点
-- Connection：USB ADB 始终作为恢复路径；未进行 reboot
+- Historical connection：首轮以 USB ADB 作为恢复路径；设备当前已关机，未进行本轮 reboot / mutation
 
 ## 3. Automated Verification
 
 | Check | Result | Notes |
 |---|---|---|
-| Tailscale JVM tests | PASS | 31 tests：command / shell syntax、目录权限、parser、policy（含已保存身份被撤销后的重新认证）、runtime hash / tar extraction |
+| Tailscale JVM tests | PASS | 42 tests：command / shell syntax、目录权限、VPN fixture parser、probe/parser、policy、详情脱敏、repository contract、runtime hash / tar extraction |
+| Release gate script tests | PASS | 6 tests：完整回执、pending、版本错配、缺项、非法/不匹配 APK SHA-256、workflow 顺序 |
 | Quality guard | PASS | legacy debt warnings only，zh-rCN 无缺失 key |
 | Security guard | PASS | no blocking findings |
 | Debug build | PASS | `:app:assembleDebug` |
-| Final signed candidate | PASS | `0.6.0-beta.1` / versionCode 6 四个 APK 全部通过 V2 验签，并使用同一证书 SHA-256 `58b74d...e186e` |
-| Project baseline | PASS | 212 JVM tests / 61 suites，0 failure/error；`:app:lintDebug :app:assembleDebug` 通过 |
-| Full `scripts/build.sh` delivery gate | PASS | 2026-09-01：416 tasks，质量/安全、全模块测试、Lint、Debug/Release 与 Core coverage guard 全部通过 |
-| Emulator UI smoke | PASS | `0.6.0-beta.1` / versionCode 6 覆盖安装；`emulator-5554` 冷启动直达 Root Tailscale，无 Root 状态、入口布局、返回/刷新 accessibility tree 与进程稳定性通过 |
+| Current signed candidate | PENDING | 当前源码的本地 Release 构建为 unsigned；此前同版本签名候选早于 `e2e339a`，不得作为最终发布物复用。红米验收后由 CI 重建、验签并核对精确 APK SHA-256 |
+| Project baseline | PASS | 230 App JVM tests / 64 suites，0 failure/error；`:app:lintDebug :app:assembleDebug` 通过 |
+| Full `scripts/build.sh` delivery gate | PASS | 2026-09-02：416 tasks，质量/安全、全模块测试、Lint、Debug/Release 与 Core coverage guard 全部通过 |
+| Emulator UI smoke | PASS | API 36 `emulator-5554` 覆盖安装 `0.6.0-beta.1` / 6；中英文直达 Root Tailscale，无 Root 降级状态、截图、accessibility tree、前台 Activity / PID 与无 FATAL / ANR 通过 |
+| Offline safety hardening | PASS | boot ID + start-time PID receipt、原子 Boot 脚本、ADB 前置检查、陈旧 MCP Serve 清理、VPN dump 纯 parser、登录 URL 脱敏与 fail-closed Release gate 的定向测试通过 |
+| Machine-readable release gate | EXPECTED BLOCK | `root-tailscale-release-gate.json` 十项 Redmi receipt 保持 pending；当前 gate 返回 1；完成后 CI 还会把最终签名 APK SHA-256 与回执精确比对 |
 
 ## 4. Device Verification
 
@@ -59,8 +62,10 @@
 - 安装前 Root Tailscale 页面截图与 accessibility tree 已检查；布局、中文 copy、Runtime / Serve / Root TUN 分区正常。
 - 未授权重试路径已检查：新 App 未被 pre-auth state 陷住，重试会生成新 URL 并启动最长 10 分钟的身份 marker watcher；授权后 Mac 侧已观察到节点 online。
 - 2026-08-31 重新核验：Mac 当前仍可看到 `roottools-raphael` online；`tailscale ping` 先经新加坡 DERP、随后协商到 `10.1.1.75` 局域网直连；tailnet `5555/8765` 均关闭，`adb devices -l` 仅有模拟器，因此没有把“节点在线”误写为“远程控制已建立”。
-- 2026-08-31 代码审批补强：缓存 tailnet IP 必须同时满足 `BackendState=Running` 才算认证在线；真正共存必须存在非官方 Android VPN；PID 文件只接受纯数字；Root runtime/state 目录在使用前强制 `0700`；所有生成命令通过 `sh -n`。
-- 2026-09-01 发布候选核验：四个 `0.6.0-beta.1` / versionCode 6 Release APK 均通过 V2 验签且证书一致；同版本 Debug APK 在模拟器冷启动直达页面，进程存活且无 FATAL / ANR，截图和 accessibility tree 已人工检查。
+- 2026-08-31 代码审批补强：缓存 tailnet IP 必须同时满足 `BackendState=Running` 才算认证在线；真正共存必须存在非官方 Android VPN；Root runtime/state 目录在使用前强制 `0700`；所有生成命令通过 `sh -n`。
+- 2026-09-02 离线安全补强：认证后台任务从裸 PID 改为 boot ID + PID + start-time receipt；Boot 脚本先 `sh -n` 再原子替换；Serve 在重启前检查 ADB 并清理陈旧 MCP 转发；VPN active/owner 改为 Kotlin fixture parser；成功认证删除 URL 日志，UI 技术详情脱敏；本机 READY 文案不再等同外部可达。
+- 2026-09-02 模拟器核验：API 36 中英文页面均人工检查截图与 accessibility tree；无 Root 时如实显示 Runtime missing / 缺少 Runtime，Activity / PID 存活，logcat 无 FATAL / ANR。该证据仅覆盖 UI 降级路径，不替代 Redmi Root/VPN 数据面。
+- 2026-09-01 历史签名候选：当时四个 `0.6.0-beta.1` / versionCode 6 Release APK 通过 V2 验签且证书一致；因其早于 `e2e339a`，现仅保留为历史签名链证据，不是可发布候选。
 - 登录 URL 和 state 内容不写入报告；仅保留 backend 状态与无凭据 marker 证据。
 - 待补：设备重新接入 ADB 后的 marker / backend 回读、Surfboard active 截图 / connectivity owner、userspace Serve 页面、Mac ADB receipt、root TUN 页面与回滚差分。
 
@@ -76,6 +81,7 @@
 - Redmi 当前 USB ADB 断开，且认证前未开启 TCP ADB；在设备恢复 ADB 前无法执行 userspace Serve、Android VPN 共存、root TUN 和回滚验收。
 - Redmi 非 reboot 共存门、稳定性门和回滚门仍在进行；按 2026-08-31 调整后的顺序，Redmi 通过后先发布，再由用户在不在电脑旁的小米 14 下载验证。
 - reboot 只能在 USB / 解锁 / 恢复边界重新确认后执行；本报告不会用静态 boot script 审计替代实际 reboot 证据。
+- GitHub tag workflow 现由机器可读 Redmi-first receipt fail closed；所有 pending 清零并绑定最终 APK SHA-256 前不会生成 Release。
 
 ## 9. Conclusion
 

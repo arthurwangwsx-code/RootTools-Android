@@ -61,10 +61,12 @@ RootTools **不**：
 ├── run/
 │   ├── tailscaled.sock
 │   ├── tailscaled.pid
-│   ├── auth.pid
+│   ├── auth.pid              # boot-id:pid:start-time receipt
+│   ├── auth-watch.pid        # boot-id:pid:start-time receipt
 │   ├── auth.out
 │   ├── userspace.log
-│   └── kernel.log
+│   ├── kernel.log
+│   └── boot.log              # rotated before each bounded boot attempt
 └── state/
     ├── tailscaled.state
     └── authenticated.marker
@@ -130,10 +132,17 @@ tailscale up --accept-dns=false --hostname=<RootTools generated hostname>
 RootTools 只读取 `https://login.tailscale.com/a/...` URL 并交给系统浏览器。认证状态保存在 root-owned
 state file；密码、OAuth cookie 和第三方账号信息不进入 RootTools。
 
-回到 App 后自动刷新；只有 `BackendState=Running` 且拿到合法 tailnet IPv4 才算在线。
+回到 App 后自动刷新；只有 `BackendState=Running` 且拿到合法 tailnet IPv4 才算本机在线。
 仅存在缓存 IP 但 backend 为 `Stopped` / `NeedsLogin` 不得误报可用。
 `tailscaled.state` 在未授权时也可能已存在，因此不得单独当作已保存身份。RootTools 只在
 backend + tailnet IP 已验证后写入无凭据内容的 `authenticated.marker`；用户取消登录时仍可重试认证。
+
+认证完成后删除包含一次性登录 URL 的 `auth.out`；UI 技术详情也会把该 URL 脱敏，实际 URL 只通过
+类型化的认证结果交给系统浏览器。
+
+后台认证任务不再只记录裸 PID。RootTools 保存当前 kernel boot ID、PID 和 `/proc/<pid>/stat`
+启动时间；停止时三者必须同时匹配且 PID 大于 1 才允许发送 signal。旧版本裸 PID 或重启后失效
+receipt 只会被清理，不会据此 kill，避免 PID 复用误伤其它 Root 进程。
 
 ## 7. Userspace Serve 与 Root TUN
 
@@ -146,7 +155,8 @@ tailscale serve --bg --tcp=8765 tcp://127.0.0.1:8765  # 仅本机 listener 存�
 ```
 
 该模式不创建 `tailscale0`、不写 Android 路由、不占 `VpnService`，只暴露固定管理端口。
-启用前必须已有 adbd `:5555` listener；MCP `:8765` 不存在时不创建空转发。
+启用前必须已有 adbd `:5555` listener，而且这个前置检查发生在停止当前 daemon 之前；MCP `:8765`
+不存在时会主动删除可能由旧状态保留的 Serve 配置，而不是留下空转发。
 
 Kernel 模式：
 
@@ -184,7 +194,14 @@ Android / Surfboard / Hiddify 等系统 VPN 管理。
 - 恢复用户显式选择且已验证的 userspace Serve 或 root TUN；
 - 绝不停止官方 Tailscale、Surfboard、Hiddify 或其它 VPN App；
 - 不做无限重试 / 高频轮询；
-- 日志有界地写入 runtime 目录，后续可继续增加轮转。
+- 安装时先写同目录 `.new`、用 Android shell 做语法检查，再以 `mv` 原子替换；失败时保留旧脚本；
+- `boot.log` 每次启动前截断到最近 64 KiB，runtime 日志使用覆盖写入。
+
+App 中的 `Locally ready / 本机检查就绪` 只表示 daemon、backend、listener、Serve 或原生路由的本机
+回读通过，不等于 Mac 已真实连接。GitHub Release 还要通过
+`scripts/root_tailscale_release_gate.py`，其机器可读 receipt 固定要求 Redmi 先完成 Serve、Root TUN、
+外部 ping/ADB、普通出口与 DNS、回滚、网络切换、熄屏/force-stop 和 reboot 验收。CI 在签名构建后还会
+重新计算 RootTools APK SHA-256，并与 Redmi 验证的候选逐字节绑定；不匹配时不会上传 Release。
 
 ## 10. UI
 
@@ -208,9 +225,13 @@ JVM：
 - tailnet IPv4 `100.64.0.0/10` 边界；
 - hostname canonicalization；
 - probe parser：missing runtime / needs login / offline cached IP / userspace Serve / kernel TUN / malformed input；
+- Android VPN parser：AOSP / OEM owner 缺失 / disconnected / request-only / hostile owner fixture；
 - action policy：runtime missing、needs login、backend offline、mode-specific ready、official VPN owner、boot persistence；
 - shell contract：Serve 只映射固定本地端口，新流程不写 table `1099` / 全覆盖 fwmark，不自动 force-stop；
+- shell safety：PID receipt 必须匹配 boot ID + start time、Boot 脚本原子替换、登录 URL 删除与日志上限；
 - runtime package metadata/hash contract。
+- release gate：版本、Redmi-first 角色与十项真机 receipt 缺一即拒绝 tag 发布流程；签名构建后还须证明
+  最终 RootTools APK SHA-256 与 receipt 完全相同。
 
 真机：
 
@@ -237,4 +258,5 @@ JVM：
 6. 任何启用 / 修复 / 启动恢复都不自动停止 VPN App，官方 Tailscale App 只能在 ready 后被单独确认停止；
 7. 开机恢复可显式关闭并完全删除 RootTools 自有脚本；
 8. Root TCP ADB 能通过 root tailnet IP 真实远程连接；
-9. reboot 验收通过后再把该路径作为远程 reboot 的可信前置条件。
+9. reboot 验收通过后再把该路径作为远程 reboot 的可信前置条件；
+10. 机器可读 release receipt 与当前 `versionCode` / `versionName` / 最终 APK SHA-256 一致，发布门 PASS。

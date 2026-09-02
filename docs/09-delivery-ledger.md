@@ -118,6 +118,7 @@
 - [ ] reboot 后 Root TCP 5555 自动恢复
 - [ ] reboot 后 Tailscale + ADB 真实远程重连
 - [x] Root Tailscale 代码层收口：固定 `1.102.3` ARM64 Runtime + SHA-256 校验、可重试 userspace 认证、userspace Serve `5555/8765`、原生路由 root TUN、模式强健康回读、显式 VPN App 停止边界、RootTools-owned 可撤销启动恢复、独立 App 页面
+- [x] Root Tailscale 离线安全收口：boot ID + start-time PID receipt、原子 Boot 脚本、ADB 前置检查、陈旧 MCP Serve 清理、VPN dump 纯解析、认证 URL 脱敏、64 KiB Boot 日志上限、Redmi-first fail-closed Release gate 与最终签名 APK SHA-256 绑定
 - [x] ADB / Network 现有 Tailscale 真值源兼容 root `tailscale0`，不再要求 Android `VPN` transport 才判定 tailnet 在线
 - [ ] Redmi Mi 9T Pro：Surfboard 占 Android VPN + userspace Serve / Root `tailscale0` + Mac ADB `:5555` 分阶段实机验收（Tailnet 授权与 Mac ping 已通过；等待恢复设备 ADB 控制后继续）
 - [ ] Xiaomi 14：Hiddify 占 Android VPN + Root `tailscale0` + Mac ADB `:5555` 同时在线验收
