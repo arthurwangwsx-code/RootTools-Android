@@ -23,7 +23,7 @@
     <string name="root_tailscale_health_runtime_missing">Runtime missing</string>
     <string name="root_tailscale_health_stopped">Stopped</string>
     <string name="root_tailscale_health_needs_login">Login required</string>
-    <string name="root_tailscale_health_ready">Ready</string>
+    <string name="root_tailscale_health_ready">Locally ready</string>
     <string name="root_tailscale_health_degraded">Needs repair</string>
     <string name="root_tailscale_mode_missing">Not installed</string>
     <string name="root_tailscale_mode_stopped">Stopped</string>
@@ -59,12 +59,12 @@
     <string name="root_tailscale_coexistence_section">VPN coexistence</string>
     <string name="root_tailscale_coexistence_section_desc">Android VpnService stays available for Hiddify or another proxy VPN; Tailscale uses root Linux networking instead.</string>
     <string name="root_tailscale_coexistence_title">Android VPN slot</string>
-    <string name="root_tailscale_coexistence_hiddify_ready">Hiddify owns Android VPN while Root Tailscale is independently ready. This is the target coexistence state.</string>
-    <string name="root_tailscale_coexistence_official_ready_to_release">Root Tailscale is verified. The official Tailscale Android VPN can now be stopped safely to release the VPN slot.</string>
+    <string name="root_tailscale_coexistence_hiddify_ready">Local checks show Hiddify and Root Tailscale together. A trusted peer receipt is still required before release.</string>
+    <string name="root_tailscale_coexistence_official_ready_to_release">Root Tailscale passed local checks. Verify reachability from a trusted peer before stopping the official Android VPN.</string>
     <string name="root_tailscale_coexistence_official_blocking">The official Tailscale Android app still owns the VPN slot. Authenticate and enable the root overlay before releasing it.</string>
-    <string name="root_tailscale_coexistence_other_vpn_ready">Another Android VPN is active while Root Tailscale is independently ready. This is the target coexistence state.</string>
+    <string name="root_tailscale_coexistence_other_vpn_ready">Local checks show another Android VPN and Root Tailscale together. A trusted peer receipt is still required before release.</string>
     <string name="root_tailscale_coexistence_other_vpn_waiting">Another Android VPN is active. Finish and verify a Root Tailscale management mode before relying on both paths.</string>
-    <string name="root_tailscale_coexistence_slot_ready">Root Tailscale is ready and the Android VPN slot is available for another VPN app.</string>
+    <string name="root_tailscale_coexistence_slot_ready">Root Tailscale passed local checks and the Android VPN slot is available. Verify the path from a trusted peer before relying on it.</string>
     <string name="root_tailscale_coexistence_waiting">Enable and verify the root overlay before using simultaneous VPN coexistence.</string>
     <string name="root_tailscale_stop_official_app">Release official Tailscale VPN slot</string>
     <string name="root_tailscale_stop_official_confirm_title">Release the official VPN slot?</string>
@@ -88,7 +88,7 @@
     <string name="root_tailscale_confirm">Confirm</string>
 
     <string name="root_tailscale_diagnostics_section">Diagnostics</string>
-    <string name="root_tailscale_diagnostics_section_desc">Read-back checks for the root runtime and remote ADB path.</string>
+    <string name="root_tailscale_diagnostics_section_desc">Local read-back checks for the root runtime and relay configuration. Release still requires a trusted external peer receipt.</string>
     <string name="root_tailscale_diag_root">Root available</string>
     <string name="root_tailscale_diag_daemon">tailscaled running</string>
     <string name="root_tailscale_diag_socket">Control socket</string>
@@ -110,9 +110,9 @@
     <string name="root_tailscale_result_auth_required">This root node still needs Tailscale authentication.</string>
     <string name="root_tailscale_result_auth_started">Tailscale authentication was started. Complete the official login page and return to RootTools.</string>
     <string name="root_tailscale_result_auth_complete">This root node is already authenticated.</string>
-    <string name="root_tailscale_result_serve_enabled">The userspace ADB management relay is online without using Android VpnService or a kernel route.</string>
+    <string name="root_tailscale_result_serve_enabled">The userspace ADB relay passed local checks without Android VpnService or a kernel route. External reachability is still unverified.</string>
     <string name="root_tailscale_result_serve_failed">The userspace management relay did not pass backend, listener, and Serve read-back checks.</string>
-    <string name="root_tailscale_result_enabled">Root Tailscale is enabled and tailscale0 passed read-back verification.</string>
+    <string name="root_tailscale_result_enabled">Root Tailscale is enabled and tailscale0 passed local read-back checks. External reachability is still unverified.</string>
     <string name="root_tailscale_result_enable_failed">Root Tailscale did not pass enable verification. The saved authentication state was kept.</string>
     <string name="root_tailscale_result_disabled">Root Tailscale was disabled. Authentication state was preserved.</string>
     <string name="root_tailscale_result_disable_failed">Root Tailscale could not be fully disabled.</string>

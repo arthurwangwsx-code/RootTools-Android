@@ -1,6 +1,7 @@
 package com.arthur.roottools.feature.network.tailscale
 
 import com.arthur.roottools.feature.network.tailscale.model.RootTailscaleMode
+import com.arthur.roottools.feature.network.tailscale.data.RootTailscaleRuntimeSpec
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -69,6 +70,18 @@ class RootTailscaleCommandsTest {
     }
 
     @Test
+    fun userspaceServeChecksAdbBeforeRestartAndRemovesStaleMcpRelay() {
+        val command = RootTailscaleCommands.enableUserspaceServe("roottools-redmi")
+        val adbPreflight = command.indexOf("|| exit 24")
+        val managedDaemonStop = command.indexOf("managed_pids=\"\"")
+
+        assertTrue(adbPreflight >= 0)
+        assertTrue(managedDaemonStop >= 0)
+        assertTrue(adbPreflight < managedDaemonStop)
+        assertTrue(Regex("--tcp=8765 off").findAll(command).count() >= 2)
+    }
+
+    @Test
     fun kernelModeReliesOnTailscaleNativeRouting() {
         val command = RootTailscaleCommands.enableKernel("roottools-redmi")
 
@@ -91,6 +104,38 @@ class RootTailscaleCommandsTest {
         assertTrue(kernel.contains("--tun=tailscale0"))
         assertFalse(userspace.contains("am force-stop"))
         assertFalse(kernel.contains("am force-stop"))
+    }
+
+    @Test
+    fun bootPolicyIsSyntaxCheckedAndAtomicallyInstalled() {
+        val command = RootTailscaleCommands.enableBoot(RootTailscaleMode.USERSPACE_SERVE, "roottools-redmi")
+
+        assertTrue(command.contains("BOOT_NEW=\"${'$'}BOOT_SCRIPT.new\""))
+        assertTrue(command.contains("\"${'$'}SHELL_BIN\" -n \"${'$'}BOOT_NEW\""))
+        assertTrue(command.contains("mv -f \"${'$'}BOOT_NEW\" \"${'$'}BOOT_SCRIPT\""))
+        assertFalse(command.contains("cat > ${RootTailscaleRuntimeSpec.BOOT_SCRIPT}"))
+    }
+
+    @Test
+    fun managedPidReceiptsRejectStaleOrReusedPidsBeforeKill() {
+        val command = RootTailscaleCommands.beginAuthentication("roottools-redmi")
+
+        assertTrue(command.contains("/proc/sys/kernel/random/boot_id"))
+        assertTrue(command.contains("/proc/${'$'}candidate_pid/stat"))
+        assertTrue(command.contains("[ \"${'$'}current_boot\" = \"${'$'}receipt_boot\" ]"))
+        assertTrue(command.contains("[ \"${'$'}current_start\" = \"${'$'}receipt_start\" ]"))
+        assertTrue(command.contains("[ \"${'$'}candidate_pid\" -gt 1 ]"))
+        assertFalse(command.contains("echo ${'$'}! > \"${'$'}RUN/auth.pid\""))
+    }
+
+    @Test
+    fun successfulAuthenticationDeletesLoginUrlOutputAndBootLogIsBounded() {
+        val auth = RootTailscaleCommands.beginAuthentication("roottools-redmi")
+        val boot = RootTailscaleCommands.enableBoot(RootTailscaleMode.KERNEL_TUN, "roottools-redmi")
+
+        assertTrue(auth.contains("rm -f \"${'$'}RUN/auth.out\""))
+        assertTrue(boot.contains("tail -c 65536"))
+        assertTrue(boot.contains("mv -f \"${'$'}RUN/boot.log.new\" \"${'$'}RUN/boot.log\""))
     }
 
     @Test

@@ -23,7 +23,7 @@
     <string name="root_tailscale_health_runtime_missing">缺少 Runtime</string>
     <string name="root_tailscale_health_stopped">已停止</string>
     <string name="root_tailscale_health_needs_login">需要登录</string>
-    <string name="root_tailscale_health_ready">可用</string>
+    <string name="root_tailscale_health_ready">本机检查就绪</string>
     <string name="root_tailscale_health_degraded">需要修复</string>
     <string name="root_tailscale_mode_missing">未安装</string>
     <string name="root_tailscale_mode_stopped">已停止</string>
@@ -59,12 +59,12 @@
     <string name="root_tailscale_coexistence_section">VPN 共存</string>
     <string name="root_tailscale_coexistence_section_desc">Android VpnService 留给 Hiddify 或其他代理；Tailscale 改走 Root Linux 网络层。</string>
     <string name="root_tailscale_coexistence_title">Android VPN 槽位</string>
-    <string name="root_tailscale_coexistence_hiddify_ready">Hiddify 正在占用 Android VPN，同时 Root Tailscale 独立可用。这就是目标共存状态。</string>
-    <string name="root_tailscale_coexistence_official_ready_to_release">Root Tailscale 已验证，可以安全停止官方 Tailscale Android VPN，释放系统 VPN 槽位。</string>
+    <string name="root_tailscale_coexistence_hiddify_ready">本机检查显示 Hiddify 与 Root Tailscale 同时在线；发布前仍需可信外部节点回执。</string>
+    <string name="root_tailscale_coexistence_official_ready_to_release">Root Tailscale 已通过本机检查；停止官方 Android VPN 前，仍须先从可信节点确认可达。</string>
     <string name="root_tailscale_coexistence_official_blocking">官方 Tailscale Android App 仍占用 VPN。先完成 Root 节点认证并启用私网，再释放它。</string>
-    <string name="root_tailscale_coexistence_other_vpn_ready">其它 Android VPN 已在线，Root Tailscale 也已独立就绪；这是目标共存状态。</string>
+    <string name="root_tailscale_coexistence_other_vpn_ready">本机检查显示其它 Android VPN 与 Root Tailscale 同时在线；发布前仍需可信外部节点回执。</string>
     <string name="root_tailscale_coexistence_other_vpn_waiting">其它 Android VPN 已在线。请先完成并验证 Root Tailscale 管理模式，再依赖两条链路。</string>
-    <string name="root_tailscale_coexistence_slot_ready">Root Tailscale 已可用，Android VPN 槽位可以交给其他 VPN App。</string>
+    <string name="root_tailscale_coexistence_slot_ready">Root Tailscale 已通过本机检查，Android VPN 槽位可交给其它 App；依赖前仍须从可信节点确认链路。</string>
     <string name="root_tailscale_coexistence_waiting">先启用并验证 Root 私网，再进入双 VPN 共存状态。</string>
     <string name="root_tailscale_stop_official_app">释放官方 Tailscale VPN 槽位</string>
     <string name="root_tailscale_stop_official_confirm_title">释放官方 VPN 槽位？</string>
@@ -88,7 +88,7 @@
     <string name="root_tailscale_confirm">确认</string>
 
     <string name="root_tailscale_diagnostics_section">诊断</string>
-    <string name="root_tailscale_diagnostics_section_desc">回读 Root Runtime 与远程 ADB 链路的关键状态。</string>
+    <string name="root_tailscale_diagnostics_section_desc">回读 Root Runtime 与转发配置的本机状态；发布仍要求可信外部节点回执。</string>
     <string name="root_tailscale_diag_root">Root 可用</string>
     <string name="root_tailscale_diag_daemon">tailscaled 运行</string>
     <string name="root_tailscale_diag_socket">控制 Socket</string>
@@ -110,9 +110,9 @@
     <string name="root_tailscale_result_auth_required">这个 Root 节点还没有完成 Tailscale 认证。</string>
     <string name="root_tailscale_result_auth_started">已启动 Tailscale 认证。请在官方登录页完成授权后回到 RootTools。</string>
     <string name="root_tailscale_result_auth_complete">这个 Root 节点已经完成认证。</string>
-    <string name="root_tailscale_result_serve_enabled">Userspace ADB 管理转发已在线，未占用 Android VpnService，也没有写入内核路由。</string>
+    <string name="root_tailscale_result_serve_enabled">Userspace ADB 转发已通过本机检查，未占用 Android VpnService、未写内核路由；外部可达性仍未验证。</string>
     <string name="root_tailscale_result_serve_failed">Userspace 管理转发没有通过 Backend、监听端口与 Serve 回读检查。</string>
-    <string name="root_tailscale_result_enabled">Root Tailscale 已启用，tailscale0 与策略路由回读验证通过。</string>
+    <string name="root_tailscale_result_enabled">Root Tailscale 已启用，tailscale0 与路由通过本机回读；外部可达性仍未验证。</string>
     <string name="root_tailscale_result_enable_failed">Root Tailscale 启用后未通过验证；已保留认证状态，便于继续修复。</string>
     <string name="root_tailscale_result_disabled">Root Tailscale 已关闭，认证状态仍保留。</string>
     <string name="root_tailscale_result_disable_failed">Root Tailscale 没有完全关闭。</string>

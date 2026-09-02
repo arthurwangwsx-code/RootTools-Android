@@ -37,27 +37,27 @@ internal object RootTailscaleCommands {
         echo ${'$'}! > "${'$'}RUN/tailscaled.pid"
         ${waitForSocket(15, 20)}
         nohup "${'$'}TS" --socket="${'$'}SOCK" up --accept-dns=false --hostname=${shellQuote(hostname)} > "${'$'}RUN/auth.out" 2>&1 </dev/null &
-        echo ${'$'}! > "${'$'}RUN/auth.pid"
+        ${writePidReceipt("auth.pid")}
         n=0
         while [ "${'$'}n" -lt 20 ]; do
           ip="${'$'}("${'$'}TS" --socket="${'$'}SOCK" ip -4 2>/dev/null | head -n 1)"
           backend="${'$'}("${'$'}TS" --socket="${'$'}SOCK" status --peers=false --json 2>/dev/null | sed -n 's/.*"BackendState"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
           url="${'$'}("${'$'}TS" --socket="${'$'}SOCK" status 2>/dev/null | sed -n 's/^Log in at: //p' | head -n 1)"
           [ -n "${'$'}url" ] || url="${'$'}(sed -n 's/.*\(https:\/\/login\.tailscale\.com\/a\/[A-Za-z0-9_-]*\).*/\1/p' "${'$'}RUN/auth.out" 2>/dev/null | head -n 1)"
-          [ -n "${'$'}ip" ] && [ "${'$'}backend" = "Running" ] && { touch "${'$'}MARKER"; echo "TAILNET_IP=${'$'}ip"; exit 0; }
+          [ -n "${'$'}ip" ] && [ "${'$'}backend" = "Running" ] && { touch "${'$'}MARKER"; rm -f "${'$'}RUN/auth.out"; echo "TAILNET_IP=${'$'}ip"; exit 0; }
           if [ -n "${'$'}url" ]; then
             (
               w=0
               while [ "${'$'}w" -lt 300 ]; do
                 saved_ip="${'$'}("${'$'}TS" --socket="${'$'}SOCK" ip -4 2>/dev/null | head -n 1)"
                 saved_backend="${'$'}("${'$'}TS" --socket="${'$'}SOCK" status --peers=false --json 2>/dev/null | sed -n 's/.*"BackendState"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' | head -n 1)"
-                [ -n "${'$'}saved_ip" ] && [ "${'$'}saved_backend" = "Running" ] && { touch "${'$'}MARKER"; exit 0; }
+                [ -n "${'$'}saved_ip" ] && [ "${'$'}saved_backend" = "Running" ] && { touch "${'$'}MARKER"; rm -f "${'$'}RUN/auth.out"; exit 0; }
                 sleep 2
                 w=${'$'}((w+1))
               done
               exit 1
             ) > "${'$'}RUN/auth-watch.log" 2>&1 &
-            echo ${'$'}! > "${'$'}RUN/auth-watch.pid"
+            ${writePidReceipt("auth-watch.pid")}
             echo "AUTH_URL=${'$'}url"
             exit 0
           fi
@@ -71,6 +71,10 @@ internal object RootTailscaleCommands {
     fun enableUserspaceServe(hostname: String): String = """
         ${runtimeVariables()}
         ${secureRuntimeDirectories()}
+        ss -ltnp 2>/dev/null | grep 'adbd' | awk '{print ${'$'}4}' | grep -Eq '(^|:|\])5555${'$'}' || exit 24
+        if [ -S "${'$'}SOCK" ] && ! ss -ltnp 2>/dev/null | awk '{print ${'$'}4}' | grep -Eq '(^|:|\])8765${'$'}'; then
+          "${'$'}TS" --socket="${'$'}SOCK" serve --tcp=8765 off >/dev/null 2>&1 || true
+        fi
         ${stopManagedDaemon()}
         ${cleanupLegacyRoutes()}
         rm -f "${'$'}SOCK"
@@ -80,10 +84,11 @@ internal object RootTailscaleCommands {
         "${'$'}TS" --socket="${'$'}SOCK" set --accept-dns=false --hostname=${shellQuote(hostname)} >/dev/null 2>&1 || true
         ${waitForBackend(30, 23)}
         touch "${'$'}MARKER"
-        ss -ltnp 2>/dev/null | grep 'adbd' | awk '{print ${'$'}4}' | grep -Eq '(^|:|\])5555${'$'}' || exit 24
         "${'$'}TS" --socket="${'$'}SOCK" serve --bg --tcp=5555 tcp://127.0.0.1:5555 > "${'$'}RUN/serve-adb.log" 2>&1 || { tail -n 20 "${'$'}RUN/serve-adb.log"; exit 25; }
         if ss -ltnp 2>/dev/null | awk '{print ${'$'}4}' | grep -Eq '(^|:|\])8765${'$'}'; then
           "${'$'}TS" --socket="${'$'}SOCK" serve --bg --tcp=8765 tcp://127.0.0.1:8765 > "${'$'}RUN/serve-mcp.log" 2>&1 || true
+        else
+          "${'$'}TS" --socket="${'$'}SOCK" serve --tcp=8765 off >/dev/null 2>&1 || true
         fi
         serve_out="${'$'}("${'$'}TS" --socket="${'$'}SOCK" serve status 2>/dev/null || true)"
         printf '%s\n' "${'$'}serve_out" | grep -Fq 'tcp://127.0.0.1:5555' || exit 26
@@ -139,15 +144,26 @@ internal object RootTailscaleCommands {
         require(mode == RootTailscaleMode.USERSPACE_SERVE || mode == RootTailscaleMode.KERNEL_TUN)
         val script = bootScript(mode, hostname)
         return """
+            set -e
+            BOOT_SCRIPT=${RootTailscaleRuntimeSpec.BOOT_SCRIPT}
+            BOOT_NEW="${'$'}BOOT_SCRIPT.new"
+            SHELL_BIN=/system/bin/sh
+            umask 077
             mkdir -p /data/adb/service.d
-            cat > ${RootTailscaleRuntimeSpec.BOOT_SCRIPT} <<'ROOTTOOLS_TAILSCALE_BOOT'
+            rm -f "${'$'}BOOT_NEW"
+            trap 'rm -f "${'$'}BOOT_NEW"' EXIT HUP INT TERM
+            cat > "${'$'}BOOT_NEW" <<'ROOTTOOLS_TAILSCALE_BOOT'
 $script
 ROOTTOOLS_TAILSCALE_BOOT
-            chmod 0755 ${RootTailscaleRuntimeSpec.BOOT_SCRIPT}
+            "${'$'}SHELL_BIN" -n "${'$'}BOOT_NEW"
+            chmod 0755 "${'$'}BOOT_NEW"
+            mv -f "${'$'}BOOT_NEW" "${'$'}BOOT_SCRIPT"
+            trap - EXIT HUP INT TERM
         """.trimIndent()
     }
 
-    fun disableBoot(): String = "rm -f ${RootTailscaleRuntimeSpec.BOOT_SCRIPT}"
+    fun disableBoot(): String =
+        "rm -f ${RootTailscaleRuntimeSpec.BOOT_SCRIPT} ${RootTailscaleRuntimeSpec.BOOT_SCRIPT}.new"
 
     private fun bootScript(mode: RootTailscaleMode, hostname: String): String {
         val tun = if (mode == RootTailscaleMode.USERSPACE_SERVE) "userspace-networking" else "tailscale0"
@@ -163,6 +179,8 @@ ROOTTOOLS_TAILSCALE_BOOT
               "${'$'}TS" --socket="${'$'}SOCK" serve --bg --tcp=5555 tcp://127.0.0.1:5555 >/dev/null 2>&1 || exit 45
               if ss -ltnp 2>/dev/null | awk '{print ${'$'}4}' | grep -Eq '(^|:|\])8765${'$'}'; then
                 "${'$'}TS" --socket="${'$'}SOCK" serve --bg --tcp=8765 tcp://127.0.0.1:8765 >/dev/null 2>&1 || true
+              else
+                "${'$'}TS" --socket="${'$'}SOCK" serve --tcp=8765 off >/dev/null 2>&1 || true
               fi
             """.trimIndent()
         } else {
@@ -180,6 +198,10 @@ ROOTTOOLS_TAILSCALE_BOOT
             #!/system/bin/sh
             ROOTTOOLS_MODE=${mode.name}
             ${runtimeVariables()}
+            if [ -f "${'$'}RUN/boot.log" ]; then
+              tail -c 65536 "${'$'}RUN/boot.log" > "${'$'}RUN/boot.log.new" 2>/dev/null &&
+                mv -f "${'$'}RUN/boot.log.new" "${'$'}RUN/boot.log"
+            fi
             (
               n=0
               while [ "${'$'}(getprop sys.boot_completed)" != "1" ] && [ "${'$'}n" -lt 60 ]; do sleep 2; n=${'$'}((n+1)); done
@@ -218,15 +240,29 @@ ROOTTOOLS_TAILSCALE_BOOT
     """.trimIndent()
 
     private fun stopManagedDaemon(): String = """
+        current_boot="${'$'}(cat /proc/sys/kernel/random/boot_id 2>/dev/null)"
         for pid_file in "${'$'}RUN/auth.pid" "${'$'}RUN/auth-watch.pid"; do
           if [ -f "${'$'}pid_file" ]; then
-            candidate_pid="${'$'}(cat "${'$'}pid_file" 2>/dev/null)"
-            case "${'$'}candidate_pid" in
-              ''|*[!0-9]*) ;;
-              *) kill "${'$'}candidate_pid" >/dev/null 2>&1 || true ;;
-            esac
+            receipt_boot=""
+            candidate_pid=""
+            receipt_start=""
+            receipt_extra=""
+            IFS=: read -r receipt_boot candidate_pid receipt_start receipt_extra < "${'$'}pid_file" || true
+            valid_receipt=1
+            case "${'$'}candidate_pid" in ''|*[!0-9]*) valid_receipt=0 ;; esac
+            case "${'$'}receipt_start" in ''|*[!0-9]*) valid_receipt=0 ;; esac
+            current_start=""
+            if [ "${'$'}valid_receipt" = 1 ] && [ -z "${'$'}receipt_extra" ]; then
+              current_start="${'$'}(awk '{print ${'$'}22}' "/proc/${'$'}candidate_pid/stat" 2>/dev/null)"
+            fi
+            if [ "${'$'}valid_receipt" = 1 ] && [ "${'$'}candidate_pid" -gt 1 ] &&
+               [ "${'$'}current_boot" = "${'$'}receipt_boot" ] &&
+               [ "${'$'}current_start" = "${'$'}receipt_start" ]; then
+              kill "${'$'}candidate_pid" >/dev/null 2>&1 || true
+            fi
           fi
         done
+        rm -f "${'$'}RUN/auth.pid" "${'$'}RUN/auth-watch.pid"
         managed_pids=""
         for old_pid in ${'$'}(pidof tailscaled 2>/dev/null); do
           if tr '\0' ' ' < "/proc/${'$'}old_pid/cmdline" 2>/dev/null | grep -Fq "${'$'}TSD"; then
@@ -243,6 +279,17 @@ ROOTTOOLS_TAILSCALE_BOOT
           n=${'$'}((n+1))
         done
         for old_pid in ${'$'}managed_pids; do kill -0 "${'$'}old_pid" >/dev/null 2>&1 && kill -9 "${'$'}old_pid" >/dev/null 2>&1 || true; done
+    """.trimIndent()
+
+    private fun writePidReceipt(fileName: String): String = """
+        launched_pid=${'$'}!
+        receipt_boot="${'$'}(cat /proc/sys/kernel/random/boot_id 2>/dev/null)"
+        receipt_start="${'$'}(awk '{print ${'$'}22}' "/proc/${'$'}launched_pid/stat" 2>/dev/null)"
+        if [ -n "${'$'}receipt_boot" ] && [ -n "${'$'}receipt_start" ]; then
+          printf '%s:%s:%s\n' "${'$'}receipt_boot" "${'$'}launched_pid" "${'$'}receipt_start" > "${'$'}RUN/$fileName"
+        else
+          rm -f "${'$'}RUN/$fileName"
+        fi
     """.trimIndent()
 
     private fun cleanupLegacyRoutes(): String = """

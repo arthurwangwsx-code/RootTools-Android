@@ -13,10 +13,16 @@ class RootTailscaleRepository(
         if (!result.success && result.output.isBlank()) {
             return RootTailscaleSnapshot(rootAvailable = true, collectedAtMs = System.currentTimeMillis())
         }
-        return RootTailscaleProbeParser.parse(
+        val snapshot = RootTailscaleProbeParser.parse(
             raw = result.output,
             rootAvailable = true,
             collectedAtMs = System.currentTimeMillis(),
+        )
+        val vpnResult = shell.execute(VPN_PROBE_COMMAND, timeoutSeconds = 10)
+        val vpnState = AndroidVpnStateParser.parse(vpnResult.output)
+        return snapshot.copy(
+            androidVpnActive = vpnState.active,
+            androidVpnOwner = vpnState.ownerPackage,
         )
     }
 
@@ -67,12 +73,10 @@ class RootTailscaleRepository(
             if [ -x ${RootTailscaleRuntimeSpec.BOOT_SCRIPT} ]; then echo BOOT_ENABLED=1; else echo BOOT_ENABLED=0; fi
             if ss -ltnp 2>/dev/null | grep 'adbd' | awk '{print ${'$'}4}' | grep -Eq '(^|:|\])5555${'$'}'; then echo ADB_5555=1; else echo ADB_5555=0; fi
             if ss -ltnp 2>/dev/null | awk '{print ${'$'}4}' | grep -Eq '(^|:|\])8765${'$'}'; then echo MCP_8765=1; else echo MCP_8765=0; fi
-            connectivity_out="${'$'}(dumpsys connectivity 2>/dev/null || true)"
-            if printf '%s\n' "${'$'}connectivity_out" | grep -Eq 'TRANSPORT_VPN|VPN CONNECTED|type: VPN'; then echo VPN_ACTIVE=1; else echo VPN_ACTIVE=0; fi
-            vpn_owner="${'$'}(printf '%s\n' "${'$'}connectivity_out" | sed -n 's/.*extra: VPN:\([^} ]*\).*/\1/p' | tail -n 1)"
-            echo "VPN_OWNER=${'$'}vpn_owner"
             if pm path ${RootTailscaleRuntimeSpec.OFFICIAL_PACKAGE} >/dev/null 2>&1; then echo OFFICIAL_APP_INSTALLED=1; else echo OFFICIAL_APP_INSTALLED=0; fi
             if pm path ${RootTailscaleRuntimeSpec.HIDDIFY_PACKAGE} >/dev/null 2>&1; then echo HIDDIFY_INSTALLED=1; else echo HIDDIFY_INSTALLED=0; fi
         """.trimIndent()
+
+        const val VPN_PROBE_COMMAND = "dumpsys connectivity 2>/dev/null"
     }
 }

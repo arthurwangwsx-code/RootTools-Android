@@ -214,7 +214,13 @@ class RootTailscaleController(
         snapshot: com.arthur.roottools.feature.network.tailscale.model.RootTailscaleSnapshot,
         authUrl: String? = null,
         detail: String? = null,
-    ) = RootTailscaleActionResult(success, code, snapshot, authUrl, detail)
+    ) = RootTailscaleActionResult(
+        success = success,
+        code = code,
+        snapshot = snapshot,
+        authUrl = authUrl,
+        detail = RootTailscaleDetailSanitizer.sanitize(detail),
+    )
 
     private fun requiresAuthentication(
         snapshot: com.arthur.roottools.feature.network.tailscale.model.RootTailscaleSnapshot,
@@ -242,7 +248,13 @@ class RootTailscaleController(
             rollbackHint = rollbackHint,
             ),
         )
-        return RootTailscaleActionResult(success, code, after, authUrl, detail)
+        return RootTailscaleActionResult(
+            success = success,
+            code = code,
+            snapshot = after,
+            authUrl = authUrl,
+            detail = RootTailscaleDetailSanitizer.sanitize(detail),
+        )
     }
 
     private companion object {
