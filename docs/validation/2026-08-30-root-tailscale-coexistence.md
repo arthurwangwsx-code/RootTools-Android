@@ -3,7 +3,7 @@
 ## 1. Scope
 
 - Feature / Change：Root Tailscale userspace Serve、root TUN 原生路由、强健康判定、显式第三方 VPN 边界和可撤销启动恢复
-- Commit / Branch：`main`；基础实现 `1cd8a71`，离线生命周期加固 `e2e339a`，发布门 `9a8f312`
+- Commit / Branch：`main`；基础实现 `1cd8a71`，离线生命周期加固 `e2e339a`，发布门 `9a8f312`，候选精确复用 `df41426`
 - APK / Version：下一轮真机须使用当前源码生成的 `0.6.0-beta.1` / versionCode 6 同签名候选；tag / Release 仍须等待红米验收
 
 ## 2. Environment
@@ -21,16 +21,16 @@
 | Check | Result | Notes |
 |---|---|---|
 | Tailscale JVM tests | PASS | 42 tests：command / shell syntax、目录权限、VPN fixture parser、probe/parser、policy、详情脱敏、repository contract、runtime hash / tar extraction |
-| Release gate script tests | PASS | 6 tests：完整回执、pending、版本错配、缺项、非法/不匹配 APK SHA-256、workflow 顺序 |
+| Release gate script tests | PASS | 9 tests：完整回执、pending、版本/候选身份错配、缺项、APK SHA-256、receipt-only source drift、candidate/release workflow contract |
 | Quality guard | PASS | legacy debt warnings only，zh-rCN 无缺失 key |
 | Security guard | PASS | no blocking findings |
 | Debug build | PASS | `:app:assembleDebug` |
-| Current signed candidate | PENDING | 当前源码的本地 Release 构建为 unsigned；此前同版本签名候选早于 `e2e339a`，不得作为最终发布物复用。红米验收后由 CI 重建、验签并核对精确 APK SHA-256 |
+| Current signed candidate | PENDING | 当前源码的本地 Release 构建为 unsigned；此前签名候选不得复用。已提供不打 tag、不发布的手动 candidate workflow；其签名 artifact 将先供 Redmi 验收，再由 Release 原样复用 |
 | Project baseline | PASS | 230 App JVM tests / 64 suites，0 failure/error；`:app:lintDebug :app:assembleDebug` 通过 |
 | Full `scripts/build.sh` delivery gate | PASS | 2026-09-02：416 tasks，质量/安全、全模块测试、Lint、Debug/Release 与 Core coverage guard 全部通过 |
 | Emulator UI smoke | PASS | API 36 `emulator-5554` 覆盖安装 `0.6.0-beta.1` / 6；中英文直达 Root Tailscale，无 Root 降级状态、截图、accessibility tree、前台 Activity / PID 与无 FATAL / ANR 通过 |
 | Offline safety hardening | PASS | boot ID + start-time PID receipt、原子 Boot 脚本、ADB 前置检查、陈旧 MCP Serve 清理、VPN dump 纯 parser、登录 URL 脱敏与 fail-closed Release gate 的定向测试通过 |
-| Machine-readable release gate | EXPECTED BLOCK | `root-tailscale-release-gate.json` 十项 Redmi receipt 保持 pending；当前 gate 返回 1；完成后 CI 还会把最终签名 APK SHA-256 与回执精确比对 |
+| Machine-readable release gate | EXPECTED BLOCK | receipt 的 candidate commit/run、时间、SHA-256 与十项 Redmi case 均保持空白/pending；当前 gate 返回 1；Release 禁止候选后源码漂移并复用同一 artifact |
 
 ## 4. Device Verification
 
@@ -82,6 +82,7 @@
 - Redmi 非 reboot 共存门、稳定性门和回滚门仍在进行；按 2026-08-31 调整后的顺序，Redmi 通过后先发布，再由用户在不在电脑旁的小米 14 下载验证。
 - reboot 只能在 USB / 解锁 / 恢复边界重新确认后执行；本报告不会用静态 boot script 审计替代实际 reboot 证据。
 - GitHub tag workflow 现由机器可读 Redmi-first receipt fail closed；所有 pending 清零并绑定最终 APK SHA-256 前不会生成 Release。
+- 签名候选与发布已解耦：先由手动 candidate workflow 产出 90 天保留的不可变 artifact；红米验证该文件后，tag workflow 只允许 receipt/report 变化并下载相同 run，避免“验证一份、重建后发布另一份”。
 
 ## 9. Conclusion
 

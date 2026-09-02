@@ -43,18 +43,41 @@ The root `build.gradle.kts` applies the signing contract to every Android applic
 reads signing values only from environment variables. Child modules may not define independent
 release signing. Ordinary local debug builds therefore do not need release credentials.
 
+### Validation candidate
+
+Root Tailscale physical acceptance must run against the exact signed APK that will later be
+published. `.github/workflows/candidate-android.yml` is therefore a manual, non-publishing workflow:
+
+1. it checks out the selected workflow ref and records the exact commit and Actions run ID;
+2. it runs quality, security, script, JVM, lint, release build, and coverage gates;
+3. it signs and verifies all four suite APKs with the shared certificate;
+4. it uploads the APKs, portable SHA-256 sidecars, and `candidate-metadata.json` as the
+   `roottools-suite-candidate` Actions artifact;
+5. it never creates a tag or GitHub Release.
+
+The artifact is retained for 90 days. If it expires or any APK-affecting source changes, generate a
+new candidate and repeat Redmi acceptance; evidence from an older candidate cannot be transferred.
+GitHub requires the `workflow_dispatch` file to exist on the default branch before it can be run.
+After that prerequisite is pushed, the operator path is
+`gh workflow run candidate-android.yml --ref <branch>`, followed by
+`gh run watch <run-id>` and `gh run download <run-id> --name roottools-suite-candidate`; verify the
+downloaded sidecars from that new directory before installing anything.
+
 ## 3. Release workflow
 
 `.github/workflows/release-android.yml` runs for every pushed `v*` tag. It:
 
 1. checks out the exact tag;
-2. restores the release key into the runner's temporary directory;
-3. runs the repository quality and privileged-security guards;
-4. runs the shared privilege Core, app, feature, and companion unit tests plus Android lint;
-5. builds all four application modules with `assembleRelease`;
-6. verifies every APK signature with `apksigner`;
-7. writes a SHA-256 sidecar for every APK;
-8. creates or updates the GitHub Release.
+2. requires a complete Redmi-first receipt with candidate commit, Actions run ID, APK SHA-256,
+   external-peer evidence, rollback, stability, network-transition, and reboot cases;
+3. proves that the candidate commit is an ancestor and that only the receipt/report changed later;
+4. runs the repository quality, privileged-security, tests, lint, and coverage gates;
+5. verifies the referenced Actions run succeeded in this repository with the expected workflow and
+   exact candidate commit;
+6. downloads the immutable `roottools-suite-candidate` artifact instead of rebuilding APKs;
+7. rechecks all portable hashes, versions, signatures, shared certificate, and the RootTools APK
+   hash recorded by the Redmi receipt;
+8. creates or updates the GitHub Release with those exact validated bytes.
 
 Tags containing `-`, for example `v0.4.0-beta.1`, are published as GitHub prereleases.
 
@@ -68,9 +91,15 @@ Before a new release:
 1. increment `versionCode` monotonically;
 2. set the intended `versionName` in the same root file;
 3. run the local quality/security/test/lint/assemble gate;
-4. commit the release-ready source;
-5. create a matching `v<versionName>` tag (CI rejects a mismatch);
-6. push the commit and tag.
+4. commit and push the release-ready source;
+5. manually run `candidate-android.yml` at that exact commit and download its artifact;
+6. verify the sidecars, install the signed RootTools APK on Redmi, and complete every required
+   physical receipt against that exact APK;
+7. record `candidateCommit`, `candidateRunId`, RootTools APK SHA-256, timestamp, and evidence links
+   in `docs/validation/root-tailscale-release-gate.json`;
+8. commit only the machine receipt and its validation report after the candidate commit;
+9. create and push a matching `v<versionName>` tag; CI rejects version drift, source drift, a stale
+   run, a different APK, or any incomplete receipt.
 
 The first complete-suite prerelease uses `0.5.0-beta.1` / versionCode `5`.
 

@@ -200,8 +200,9 @@ Android / Surfboard / Hiddify 等系统 VPN 管理。
 App 中的 `Locally ready / 本机检查就绪` 只表示 daemon、backend、listener、Serve 或原生路由的本机
 回读通过，不等于 Mac 已真实连接。GitHub Release 还要通过
 `scripts/root_tailscale_release_gate.py`，其机器可读 receipt 固定要求 Redmi 先完成 Serve、Root TUN、
-外部 ping/ADB、普通出口与 DNS、回滚、网络切换、熄屏/force-stop 和 reboot 验收。CI 在签名构建后还会
-重新计算 RootTools APK SHA-256，并与 Redmi 验证的候选逐字节绑定；不匹配时不会上传 Release。
+外部 ping/ADB、普通出口与 DNS、回滚、网络切换、熄屏/force-stop 和 reboot 验收。签名候选由手动
+`candidate-android.yml` 生成但不发布；receipt 绑定 candidate commit、Actions run ID 和 APK SHA-256。
+正式 Release 只下载并复用该 run 的不可变 artifact，不重新构建；任何来源或字节不匹配都会拒绝发布。
 
 ## 10. UI
 
@@ -230,8 +231,8 @@ JVM：
 - shell contract：Serve 只映射固定本地端口，新流程不写 table `1099` / 全覆盖 fwmark，不自动 force-stop；
 - shell safety：PID receipt 必须匹配 boot ID + start time、Boot 脚本原子替换、登录 URL 删除与日志上限；
 - runtime package metadata/hash contract。
-- release gate：版本、Redmi-first 角色与十项真机 receipt 缺一即拒绝 tag 发布流程；签名构建后还须证明
-  最终 RootTools APK SHA-256 与 receipt 完全相同。
+- release gate：版本、candidate commit/run、Redmi-first 角色与十项真机 receipt 缺一即拒绝 tag；
+  candidate 之后只允许 receipt/report 变化，正式发布 APK SHA-256 必须与 Redmi 验证文件完全相同。
 
 真机：
 
