@@ -46,6 +46,9 @@ jobs:
       - name: Privileged security guard
         run: python3 scripts/security_guard.py
 
+      - name: Script unit tests
+        run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
+
       - name: Commit convention
         shell: bash
         run: |

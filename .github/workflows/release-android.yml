@@ -82,6 +82,12 @@ jobs:
       - name: Privileged security guard
         run: python3 scripts/security_guard.py
 
+      - name: Script unit tests
+        run: python3 -m unittest discover -s scripts/tests -p 'test_*.py'
+
+      - name: Redmi-first Root Tailscale acceptance gate
+        run: python3 scripts/root_tailscale_release_gate.py
+
       - name: Unit tests and lint
         run: >-
           gradle
@@ -125,6 +131,11 @@ jobs:
             filename="$(basename "$out")"
             (cd dist && sha256sum "$filename" > "${filename}.sha256")
           done
+
+      - name: Bind signed RootTools APK to Redmi receipt
+        run: >-
+          python3 scripts/root_tailscale_release_gate.py
+          --artifact app/build/outputs/apk/release/app-release.apk
 
       - name: Publish GitHub Release
         shell: bash

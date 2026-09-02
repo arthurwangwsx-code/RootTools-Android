@@ -6,6 +6,7 @@ cd "$ROOT_DIR"
 
 python3 scripts/quality_guard.py
 python3 scripts/security_guard.py
+python3 -m unittest discover -s scripts/tests -p 'test_*.py'
 ./gradlew \
   :core:privilege:test \
   :app:testDebugUnitTest \

@@ -1,0 +1,21 @@
+{
+  "schemaVersion": 1,
+  "candidateVersionCode": 6,
+  "candidateVersionName": "0.6.0-beta.1",
+  "deviceRole": "redmi-first",
+  "device": "Redmi Mi 9T Pro",
+  "validatedAt": "",
+  "artifactSha256": "",
+  "cases": {
+    "userspaceServeWithAndroidVpn": {"status": "pending", "evidence": ""},
+    "userspaceServeRemoteAdb": {"status": "pending", "evidence": ""},
+    "userspaceServeRollback": {"status": "pending", "evidence": ""},
+    "kernelTunWithAndroidVpn": {"status": "pending", "evidence": ""},
+    "kernelTunTailnetPing": {"status": "pending", "evidence": ""},
+    "kernelTunNormalInternetAndDns": {"status": "pending", "evidence": ""},
+    "kernelTunRollback": {"status": "pending", "evidence": ""},
+    "screenOffAndForceStop": {"status": "pending", "evidence": ""},
+    "wifiMobileTransition": {"status": "pending", "evidence": ""},
+    "bootRestore": {"status": "pending", "evidence": ""}
+  }
+}

@@ -6,6 +6,8 @@ local.properties
 **/build/
 *.iml
 .DS_Store
+__pycache__/
+*.py[cod]
 captures/
 *.jks
 *.keystore

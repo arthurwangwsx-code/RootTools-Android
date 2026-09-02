@@ -14,6 +14,8 @@ if [[ $QUALITY_STATUS -ne 0 ]]; then
   echo "WARN: the full delivery gate remains strict and will still fail until those issues are resolved." >&2
 fi
 
+python3 -m unittest discover -s scripts/tests -p 'test_*.py'
+
 if [[ $# -gt 0 ]]; then
   ./gradlew :app:testDebugUnitTest --tests "$1"
 else
