@@ -121,3 +121,11 @@ The replacement is handed to the sole phone coordinator. Source PASS does not ma
 真实请求曾保存每次 before/after uptime、stderr 和 exit 文件，但这些文件内容没有包含在本次工具输出归档中。MCP 分页的 wallTimeMs 也不是各次 Android 采样的端到端时延。因而本轮不声明严格 IPC 时限、I/O 或能耗上限；20 秒 shell timeout 同样不能被当作跨 suspend 的绝对返回保证。
 
 本轮没有新增独立硬件参考值对照，也没有执行强制唤醒/休眠、24 小时或 72 小时稳定性验收。原任务 2.1 的完整硬件对照、2.2 的新版缓存复用与开销测量继续保留；源码及本次两类采样通过不等于全部物理验收完成。
+
+## SystemContext burst 的首次实际拒绝
+
+固定 v1 探针在唯一设备协调者的真实调用中失败：`snapshot_0` 抛出 `java.lang.SecurityException`，完成调用数为 0，未返回任何健康快照。原始回包和 FAIL/exit 1 门禁已归档至 [physical-burst-v1 目录](../../ispec/changes/roottools-bounded-health-snapshot-20261209/physical-burst-v1/README.md)。同目录只读验收器检查原请求/构建产物/回包摘要一致性；其 PASS 仅描述失败证据完整。
+
+原 3445-byte JAR、源码和构建回执保持冻结，未修改 App、权限或调用身份，也未自动重放。报告没有异常 message，SystemContext attribution 是待验证推测，不能写成已查明根因。实际请求的启动前身份 guard 已先于探针执行；末尾 APK/boot guard 虽存在，单独 exit 1 无法区分它们是否完成，因此不据此增加后验通过声明。
+
+本次不完成原 2.2/3.2 的缓存验收。后续若复用系统原有 content 入口，应新增独立版本并记录平台契约及实际设备入口，继续由同一授权 UID 调用，不增加豁免、假包身份或权限修改。

@@ -22,3 +22,7 @@
 - [ ] 3.2 唯一手机协调者核对设备/boot/1983 APK/JAR 后执行一次，按原始四次时间戳及 elapsed 窗口分别判断缓存复用与失败冷却；平台拒绝或缺失情形明确保留。
 
 3.1 的构建回执不完成原 2.2；也不声称本程序验证了 I/O、能耗或长期稳定性。执行配方和输出语义见 scripts/validation/roottools-health-cache-burst/README.md。
+
+- [x] 3.3 原样归档 v1 实机 snapshot_0 SecurityException、零健康回包及 FAIL/exit 1；离线核对通过不等于缓存通过。
+
+v1 原 JAR/源码保持冻结。3.2 仍未完成：本次没有观察到缓存复用或失败冷却；后验 APK/boot guard 缺少独立完成标记，归档明确保留边界。参见 physical-burst-v1/README.md。
