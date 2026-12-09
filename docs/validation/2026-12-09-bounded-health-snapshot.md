@@ -4,7 +4,7 @@
 
 This local candidate implements the RootTools producer for the Android platform health boundary. The contract is in ../32-device-health-snapshot.md and the owning native iSpec change is roottools-bounded-health-snapshot-20261209. Its existing apply attempt is edbb8bb1-9973-4d56-8a75-b86b6fb62e17.
 
-The final normal-release candidate was built from canonical master at health commit 572ca7d64055499fe7a3e821fd56df8b1c7d75bd (baseline 2d1a23222f7e9b7c18e35a8cb2bd9624880b5586) plus preserved pre-existing UI, capability-center and Tailscale work. The health commit contains 23 exact task paths, preserves the contents of 33 unrelated modified files and leaves the original empty index unchanged. This is working-tree build evidence, not a claim that the entire APK is reproducible from the health commit alone.
+The first normal-release candidate was built from canonical master at health commit 572ca7d64055499fe7a3e821fd56df8b1c7d75bd (baseline 2d1a23222f7e9b7c18e35a8cb2bd9624880b5586) plus preserved pre-existing UI, capability-center and Tailscale work. The health commit contains 23 exact task paths, preserves the contents of 33 unrelated modified files and leaves the original empty index unchanged. This is working-tree build evidence, not a claim that the entire APK is reproducible from the health commit alone.
 
 The full candidate source fingerprint is b78ee29342ce6388b479c8c5c1d37e0467416ff6b37cc482163021fde51d2c7c across 546 regular files. It hashes sorted unique git ls-files -co --exclude-standard paths, excluding docs/, ispec/, .codex/, .agents/ and *.md; each path is followed by a NUL, raw file bytes and a NUL. The same fingerprint was independently rechecked after assembly.
 
@@ -28,7 +28,7 @@ Both builds used the shared scheduler with canonical source read access, an excl
 
 The debug APK uses a different local debug certificate from the installed app. The release candidate uses the documented persistent release signing configuration. Credentials were consumed by local tooling without being printed or copied into source.
 
-## Exact install candidate
+## First normal install candidate (historical)
 
 | Property | Value |
 | --- | --- |
@@ -60,3 +60,37 @@ The Device MCP consumer was reviewed against the fixed content call and single j
 The health producer has no available-memory metric. Container memory limits must not be interpreted as free RAM by subsequent scheduler admission.
 
 At the time of this source receipt, installation and physical acceptance are still pending with the parent coordinator. Source tests do not prove the phone has this version, that DUMP/root permission is available to the live caller, or that UFS and battery readings are accurate for every OEM. Physical acceptance must independently compare the exact installed snapshot, verify five-second cache reuse, and record bounded query time/I/O. Short observations do not establish total-device energy consumption or 24–72-hour stability.
+
+## Suspend-window correction after first physical validation
+
+The coordinator subsequently installed the first normal candidate 35628245c889c87c1c58777fd4e9f4580ce9f3d73890e32f1ade5701bd950da3 and recorded independent Xiaomi comparisons in ~/Documents/Codex/android-platform-20261209-root/roottools-live-validation-20261209.json. That original device evidence is preserved. It contains sample durations 510, 4405, 4405 and 16330 ms under the same boot; the repeated 4405-ms result proves cache reuse. The 16330-ms result was incorrectly available with maxAgeMs 5000, exposing a real suspend-window defect. The observed battery/UFS/storage facts remain observations, but this candidate does not pass bounded-freshness acceptance.
+
+Seven deterministic JVM regressions were run against the old source first: all seven failed in scheduler receipt run-f2887c8321e44e628eb7134363e914ca. The retained report is ~/.local/state/roottools-health-20261209/76-suspend-red-report.json. The fixtures cover the real 16330-ms jump without waiting for a coroutine timer, exact 5000/5001-ms validity, 4405+595/596-ms cache boundaries, failure cooldown with immutable timestamps, negative/backwards elapsed clocks and wall-clock changes that cannot extend monotonic validity.
+
+The minimal repository correction retains observedAtMs and elapsedRealtimeMs as completion times. Usable age is completion age plus sampleDurationMs; neither producer nor consumer switches the fields to start-time semantics. The coroutine deadline is now five seconds, and the Android elapsedRealtime start/finish window independently rejects over-budget collection after resume. Rejected results clear every metric and bootId, with probe_timeout or probe_clock_invalid. A failed result may only be cached as unavailable for five seconds after its original completion; it does not regain a fresh timestamp or usable thermal data. Invalid elapsed clocks are not cached. No wake lock or background sampler was added. Blocking root transport can still outlast the freshness budget, so this is not a claim that every IPC reply completes within five elapsed seconds.
+
+The Device MCP owner independently reviewed the repository and all seven tests without finding a blocker. Its additive sampleWindowIncluded marker means bridge age already includes duration; DevSpace adds duration only for old unmarked wrappers, preventing double counting. A valid sample exactly at the 5000-ms boundary can correctly fail consumer freshness after transport delay.
+
+### Replacement source verification and artifact
+
+The complete gate passed quality/security guards, :app:testDebugUnitTest (259 tests, zero failures/errors/skips), both Debug and Release lint, and both APK assemblies. Gradle reported BUILD SUCCESSFUL in 5m18s. The normal release uses the same existing signing configuration, default arm64-v8a/x86_64 support and no android.injected.* settings.
+
+Native measurement c4c14ca2-f693-44ba-a795-9412f3fea1a8 belongs to the original apply attempt edbb8bb1-9973-4d56-8a75-b86b6fb62e17; duration 322525.732458 ms, exit 0. Its receipt suspend-window-gate.measure.json has SHA-256 8ca92294e6a330d41dba3b803fc096c8e0f5b772e3d77a4518979d2fb9e8888c. The enclosing scheduler receipt is run-65ec00bc0478417798b941ae91447e38.
+
+The build started from master 6effb2e9cce30362bf83c102619eb6fb328f9f84 plus the reviewed repository fix, new tests and preserved pre-existing work. The full source fingerprint, using the method above, is 8cf161a343e89cd1383e3869b30957fe9cf310e3f86353757bdd661e7f9e228b across 547 files. It was identical before and after assembly. All 50 originally modified/untracked regular-file preimages and the original index were checked unchanged. This remains a working-tree build; it is not a claim that unrelated WIP was committed.
+
+| Replacement property | Verified value |
+| --- | --- |
+| Frozen APK | ~/.local/state/roottools-health-20261209/roottools-suspend-fix-release-19837a0e4bd7.apk |
+| APK bytes / SHA-256 | 6956580 / 19837a0e4bd71218f18431a95e1696917b12966d4b73f2e82b9b095854635127 |
+| Deterministic gzip | Same frozen path with .gz suffix; empty original filename and mtime 0 |
+| Gzip bytes / SHA-256 | 4334217 / a971dd272411a0491dca05f2017e5dac79421f10511626a178b96145d90d2113 |
+| Package / version | com.arthur.roottools / 6 / 0.6.0-beta.1 |
+| Certificate SHA-256 | 58b74dbdf47a6a8035be42395c29fd9345af3d112f4c7dfee447e101968e186e |
+| Java Signature hash | 982b67f8 |
+| Manifest | Health provider and DUMP present; testOnly and debuggable absent (false) |
+| ABIs | arm64-v8a and x86_64 |
+
+The gzip was decompressed and its payload hash compared with the frozen APK. Full local metadata is in ~/.local/state/roottools-health-20261209/79-suspend-build-result.json; binary manifest proof is 80-suspend-release-manifest.txt in the same directory. The previous normal candidate was preserved there as roottools-before-suspend-fix-35628245c889.apk, with its original hash independently checked. The coordinator's original 4f097 backup and the old anomalous device evidence were not modified.
+
+The replacement is handed to the sole phone coordinator. Source PASS does not mark physical tasks 2.1/2.2 complete: the exact new APK still requires normal installation and repeated/suspend-window checks through the live caller. No phone command, restart, permission change or production Core activation was performed by this source task.

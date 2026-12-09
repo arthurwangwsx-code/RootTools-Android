@@ -17,12 +17,12 @@ The result is one Bundle string named json. The provider enforces android.permis
 | Field | Meaning |
 | --- | --- |
 | schemaVersion / owner / sourcePackage | 1 / roottools / com.arthur.roottools |
-| observedAtMs / elapsedRealtimeMs | Completion wall clock and monotonic clock; consumer must check both conservatively |
+| observedAtMs / elapsedRealtimeMs | Completion wall clock and Android elapsedRealtime clock; neither field is changed to the start time |
 | bootId | Current Linux boot UUID when readable, otherwise null |
 | sampleDurationMs | Width of the collection interval; different sources need not be simultaneous |
 | maxAgeMs | 5000; no claim that OEM HAL sensor internals carry fresh timestamps |
 | status | available / partial / unavailable |
-| reason | null, probe_unavailable, probe_busy or probe_timeout |
+| reason | null, probe_unavailable, probe_busy, probe_timeout or probe_clock_invalid |
 | metrics.storage.data | Total, used and available bytes for /data, or null |
 | metrics.storage.io | Physical whole-device I/O; scope current_boot and sectorBytes 512; null totals when absent/overflow |
 | metrics.ufs | Raw pre-EOL code/status and A/B lifetime estimates |
@@ -36,12 +36,12 @@ Battery capacity ratio is the gauge's full/design estimate, not a diagnosis or p
 
 ## Bounds and behavior
 
-The implementation extends DeviceHealthCollector and reuses StorageRepository and ThermalProbeParser. Fixed sysfs fields are capped at 128 bytes, thermal output at 160 lines, UFS descriptor discovery at 32 candidates. RootShell retains its serialized bounded executor with six-second command deadline and existing transport grace. An eight-second coroutine deadline also bounds acquisition of the shared shell; a blocking subprocess may consume its remaining bounded transport interval, so consumers use a twenty-second outer deadline.
+The implementation extends DeviceHealthCollector and reuses StorageRepository and ThermalProbeParser. Fixed sysfs fields are capped at 128 bytes, thermal output at 160 lines, UFS descriptor discovery at 32 candidates. RootShell retains its serialized bounded executor with six-second command deadline and existing transport grace. A five-second coroutine deadline covers acquisition of the shared shell. Coroutine and process timers can pause across suspend, so the complete Android elapsedRealtime interval is checked again after collection. A duration above 5000 ms, timeout or invalid elapsed clock clears all measurements and returns unavailable with an explicit reason. A blocking subprocess may consume its remaining bounded transport interval; this is not a five-second IPC latency guarantee. Consumers retain a twenty-second outer deadline.
 
-One provider repository serves requests. A five-second immutable cache uses monotonic age and rejects clock rollback. Concurrent cold queries return probe_busy instead of adding collectors. Failures also receive a five-second cache to limit repeated root work. No wake lock, scheduled poll, history writes or additional background service is introduced. Invocation can start the application process and requires existing root authorization; denied access is never bypassed.
+One provider repository serves requests. Usable immutable cache entries require nowElapsed - elapsedRealtimeMs + sampleDurationMs <= 5000; the completion timestamps remain unchanged. A 4405-ms sample can therefore be reused for at most another 595 ms. Clock rollback rejects reuse. Concurrent cold queries return probe_busy instead of adding collectors. Failures receive a separate five-second cooldown after completion to limit repeated root work: only unavailable snapshots with empty metrics are reused, with their original timestamps and diagnostic duration. An invalid elapsed clock is not cached. No wake lock, scheduled poll, history writes or additional background service is introduced. Invocation can start the application process and requires existing root authorization; denied access is never bypassed.
 
 ## Verification and delivery
 
-JVM fixtures cover units, UFS codes, invalid/overflow readings, boot I/O scope, cache/single-flight and access policy. Existing quality/security checks, app unit tests, lint and APK assembly cover source integration. See the owning change roottools-bounded-health-snapshot-20261209 for actual status and receipts.
+JVM fixtures cover units, UFS codes, invalid/overflow readings, boot I/O scope, cache/single-flight and access policy, plus the real 16330-ms suspend overrun, 5000/5001-ms boundary, full-window cache expiry, failure cooldown and invalid clocks. Existing quality/security checks, app unit tests, lint and APK assembly cover source integration. See the owning change roottools-bounded-health-snapshot-20261209 for actual status and receipts.
 
 Installation, caller identity, independent Xiaomi comparisons and observed query overhead are separate parent-coordinator acceptance. Passing source fixtures does not imply the installed phone contains this provider. Remove the provider declaration/producer to roll back source; no device settings or user records are changed by observation.

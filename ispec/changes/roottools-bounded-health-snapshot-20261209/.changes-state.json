@@ -53,5 +53,43 @@
       "durationMs": 36.13787500000001,
       "outcome": "accepted"
     }
+  ],
+  "measurementJournal": {
+    "version": 1,
+    "legacyIds": []
+  },
+  "runMeasurementStarts": [
+    {
+      "runId": null,
+      "stageId": "apply",
+      "category": "validation",
+      "attemptId": "edbb8bb1-9973-4d56-8a75-b86b6fb62e17",
+      "id": "c4c14ca2-f693-44ba-a795-9412f3fea1a8",
+      "startedAt": "2026-12-09T09:16:57.851Z",
+      "executable": "python3",
+      "commandDigest": "97aafa63002e250e5970fc46105591ae1470b1799eb97dbce51112a42dcad93b",
+      "receiptPath": "suspend-window-gate.measure.json"
+    }
+  ],
+  "runMeasurements": [
+    {
+      "id": "c4c14ca2-f693-44ba-a795-9412f3fea1a8",
+      "runId": null,
+      "stageId": "apply",
+      "attemptId": "edbb8bb1-9973-4d56-8a75-b86b6fb62e17",
+      "commandDigest": "97aafa63002e250e5970fc46105591ae1470b1799eb97dbce51112a42dcad93b",
+      "category": "validation",
+      "executable": "python3",
+      "startedAt": "2026-12-09T09:16:57.851Z",
+      "finishedAt": "2026-12-09T09:22:20.407Z",
+      "durationMs": 322525.732458,
+      "exitCode": 0,
+      "signal": null,
+      "errorCode": null,
+      "receipt": {
+        "path": "suspend-window-gate.measure.json",
+        "sha256": "8ca92294e6a330d41dba3b803fc096c8e0f5b772e3d77a4518979d2fb9e8888c"
+      }
+    }
   ]
 }
