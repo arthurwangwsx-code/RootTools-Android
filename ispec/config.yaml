@@ -1,0 +1,8 @@
+schema: spec-driven
+context: |-
+  项目检测信号（未进行代码审查）：
+  项目标识：.git
+  依赖：-
+  可用脚本名称：-
+  Monorepo：no
+  执行命令前请检查项目脚本内容。

@@ -16,6 +16,13 @@ import com.arthur.roottools.root.RootShell
 class DeviceHealthCollector(private val shell: RootShell) {
     private var previousCpuByName: Map<String, CpuTimes> = emptyMap()
 
+    /** Optional external observation shares this collector's existing privileged read boundary. */
+    internal suspend fun collectDurability(): com.arthur.roottools.model.DeviceDurabilityMetrics? {
+        val result = shell.execute(StorageRepository.PROBE_COMMAND + "\n" + DeviceDurabilityProbe.command, timeoutSeconds = 6)
+        if (!result.success) return null
+        return DeviceDurabilityParser.parse(result.output, StorageRepository(shell).parse(result.output))
+    }
+
     suspend fun collect(includeProcesses: Boolean): DeviceHealthSnapshot {
         val result = shell.execute(buildCommand(includeProcesses), timeoutSeconds = if (includeProcesses) 10 else 6)
         if (!result.success) return DeviceHealthSnapshot(rootAvailable = false)
