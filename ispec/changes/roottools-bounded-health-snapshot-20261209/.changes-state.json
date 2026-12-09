@@ -52,6 +52,14 @@
       "checkedAt": "2026-12-09T06:07:17.301Z",
       "durationMs": 36.13787500000001,
       "outcome": "accepted"
+    },
+    {
+      "stageId": "apply",
+      "runId": null,
+      "operation": "start",
+      "checkedAt": "2026-12-09T10:14:24.383Z",
+      "durationMs": 23.614791999999966,
+      "outcome": "accepted"
     }
   ],
   "measurementJournal": {
@@ -69,6 +77,28 @@
       "executable": "python3",
       "commandDigest": "97aafa63002e250e5970fc46105591ae1470b1799eb97dbce51112a42dcad93b",
       "receiptPath": "suspend-window-gate.measure.json"
+    },
+    {
+      "runId": null,
+      "stageId": "apply",
+      "category": "validation",
+      "attemptId": "edbb8bb1-9973-4d56-8a75-b86b6fb62e17",
+      "id": "8db35b93-e4db-4e93-8483-e62e37ba4cda",
+      "startedAt": "2026-12-09T10:14:24.757Z",
+      "executable": "python3",
+      "commandDigest": "c7a125f91497faddfda7be2506a8ecef94473671f828740a6edac62bc8b488d6",
+      "receiptPath": "physical-1983-archive.measure.json"
+    },
+    {
+      "runId": null,
+      "stageId": "apply",
+      "category": "validation",
+      "attemptId": "edbb8bb1-9973-4d56-8a75-b86b6fb62e17",
+      "id": "ddc17b93-d402-494d-b487-5251cc247034",
+      "startedAt": "2026-12-09T10:14:25.166Z",
+      "executable": "ispec",
+      "commandDigest": "24642a4bfc22e3810d359f57be518578b18b37b2d7d92ded2294489e5faff43a",
+      "receiptPath": "physical-1983-strict.measure.json"
     }
   ],
   "runMeasurements": [
@@ -89,6 +119,44 @@
       "receipt": {
         "path": "suspend-window-gate.measure.json",
         "sha256": "8ca92294e6a330d41dba3b803fc096c8e0f5b772e3d77a4518979d2fb9e8888c"
+      }
+    },
+    {
+      "id": "8db35b93-e4db-4e93-8483-e62e37ba4cda",
+      "runId": null,
+      "stageId": "apply",
+      "attemptId": "edbb8bb1-9973-4d56-8a75-b86b6fb62e17",
+      "commandDigest": "c7a125f91497faddfda7be2506a8ecef94473671f828740a6edac62bc8b488d6",
+      "category": "validation",
+      "executable": "python3",
+      "startedAt": "2026-12-09T10:14:24.757Z",
+      "finishedAt": "2026-12-09T10:14:24.826Z",
+      "durationMs": 42.39079200000003,
+      "exitCode": 0,
+      "signal": null,
+      "errorCode": null,
+      "receipt": {
+        "path": "physical-1983-archive.measure.json",
+        "sha256": "78f87d5c2539fd11543dd30a47156a12a771cd8af2e5b18a83602eadccfe2062"
+      }
+    },
+    {
+      "id": "ddc17b93-d402-494d-b487-5251cc247034",
+      "runId": null,
+      "stageId": "apply",
+      "attemptId": "edbb8bb1-9973-4d56-8a75-b86b6fb62e17",
+      "commandDigest": "24642a4bfc22e3810d359f57be518578b18b37b2d7d92ded2294489e5faff43a",
+      "category": "validation",
+      "executable": "ispec",
+      "startedAt": "2026-12-09T10:14:25.166Z",
+      "finishedAt": "2026-12-09T10:14:25.519Z",
+      "durationMs": 336.084167,
+      "exitCode": 0,
+      "signal": null,
+      "errorCode": null,
+      "receipt": {
+        "path": "physical-1983-strict.measure.json",
+        "sha256": "81882064a0b95fe5ef4434af02e6c2c104a3c654487eb9e8488fb9b779cf046f"
       }
     }
   ]

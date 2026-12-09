@@ -94,3 +94,30 @@ The build started from master 6effb2e9cce30362bf83c102619eb6fb328f9f84 plus the 
 The gzip was decompressed and its payload hash compared with the frozen APK. Full local metadata is in ~/.local/state/roottools-health-20261209/79-suspend-build-result.json; binary manifest proof is 80-suspend-release-manifest.txt in the same directory. The previous normal candidate was preserved there as roottools-before-suspend-fix-35628245c889.apk, with its original hash independently checked. The coordinator's original 4f097 backup and the old anomalous device evidence were not modified.
 
 The replacement is handed to the sole phone coordinator. Source PASS does not mark physical tasks 2.1/2.2 complete: the exact new APK still requires normal installation and repeated/suspend-window checks through the live caller. No phone command, restart, permission change or production Core activation was performed by this source task.
+
+## 1983 版本的实际四次采样与独立离线复核
+
+2026-12-09，Asia/Kuala_Lumpur。总协调线程取得了新 APK 的四次真实 `content call` 回包；工程归档位于 [原 change 的 physical-1983 证据目录](../../ispec/changes/roottools-bounded-health-snapshot-20261209/physical-1983/README.md)。
+
+本轮没有再次安装。其他会话已安装 SHA-256 为 `19837a0e4bd71218f18431a95e1696917b12966d4b73f2e82b9b095854635127` 的 APK；实际采样请求在 `set -eu` 下，先核对当时安装包摘要、Android boot 和 root 身份，再执行固定的四次 snapshot。原始工具回包包含 RootTools UID 10404，并在同一会话最终返回结构化 exit 0。该原生命令约束支持“当时正在调用已核对的 1983 产物”，不把记录中的协调摘要单独当作安装证明，也不归功于本协调者安装。
+
+| 顺序 | sampleDurationMs | 返回状态 / reason | 指标及 boot |
+| --- | ---: | --- | --- |
+| 1 | 32677 | unavailable / probe_timeout | 所有测量值为空，bootId=null |
+| 2 | 1035 | available / null | 保留原始读数，boot 与请求固定身份一致 |
+| 3 | 1131 | available / null | 保留原始读数，boot 与请求固定身份一致 |
+| 4 | 14145 | unavailable / probe_timeout | 所有测量值为空，bootId=null |
+
+超窗结果保留真实采样窗口，但不保留旧指标。固定 `sectorBytes=512`、范围/来源标签及 unknown 状态仍存在，它们不是测量读数。两次正常结果仍包含不确定性，例如第二个正常样本的 USB 输入功率为 null，不能替换成零。此结果支持新版本在这两次实际超窗情形下拒绝陈旧数据；没有刻意制造 suspend，不推断具体超时成因。
+
+原始 `observation.json` SHA-256 为 `f20e0b468731edfa5bd41d836cf99319faa804db1a7fa910faf63a2eb2fb2406`。对应实际资源门禁 `run-05293e3f20bd4914ac96eb1933cd0663` 已为 PASS / returnCode 0，原始 gate JSON SHA-256 为 `c7faed283ae9a6e38332b410461819f7c01171d02df57972bfab24c2377eee6e`。只读验收脚本验证以下链条：原始 requestPlan 的排序紧凑 JSON 摘要与 connector identity/completion 相等；gate 与 connector 属于同一 run；原始工具分页未截断且终态 exit 0；从实际 Bundle 重解析的四个对象与 nativeSamples 逐字段相等；超窗清空语义符合原合同。
+
+本次原生 iSpec 回执为原 change 根目录的 `physical-1983-archive.measure.json` 与 `physical-1983-strict.measure.json`，继续归属原 apply attempt `edbb8bb1-9973-4d56-8a75-b86b6fb62e17`。离线脚本输出保存在证据目录的 `verification.json`。这里没有重跑 Gradle、重建 APK 或操作手机；它是对已有物理回包的独立工程验收，不能代替新的实机调用。
+
+### 仍未成立的验收项
+
+四次 observedAtMs 和 elapsedRealtimeMs 均不同，故本轮 **没有观察到新 1983 版本的缓存复用**。截至本次读取，项目 docs/ispec 及已知 `~/.local/state/roottools-health-20261209` 产物目录未发现另一份新 1983 缓存复用物理回执。历史 35628245 的重复 4405-ms 样本保持原状，不能移用成新版通过证据。
+
+真实请求曾保存每次 before/after uptime、stderr 和 exit 文件，但这些文件内容没有包含在本次工具输出归档中。MCP 分页的 wallTimeMs 也不是各次 Android 采样的端到端时延。因而本轮不声明严格 IPC 时限、I/O 或能耗上限；20 秒 shell timeout 同样不能被当作跨 suspend 的绝对返回保证。
+
+本轮没有新增独立硬件参考值对照，也没有执行强制唤醒/休眠、24 小时或 72 小时稳定性验收。原任务 2.1 的完整硬件对照、2.2 的新版缓存复用与开销测量继续保留；源码及本次两类采样通过不等于全部物理验收完成。
