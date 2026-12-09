@@ -1,5 +1,7 @@
 # Bounded health snapshot verification — 2026-12-09
 
+最新状态：后续标准 content v2 已在同一已核身份的1983 APK上观察到真实缓存复用及不可变时间戳，详见文末“标准 content v2”段。以下来源构建、首次四查询和v1失败保留历史语义；本次没有量化增量I/O、证明通用wall deadline或完成长期验收。
+
 ## Scope and source
 
 This local candidate implements the RootTools producer for the Android platform health boundary. The contract is in ../32-device-health-snapshot.md and the owning native iSpec change is roottools-bounded-health-snapshot-20261209. Its existing apply attempt is edbb8bb1-9973-4d56-8a75-b86b6fb62e17.
@@ -129,3 +131,13 @@ The replacement is handed to the sole phone coordinator. Source PASS does not ma
 原 3445-byte JAR、源码和构建回执保持冻结，未修改 App、权限或调用身份，也未自动重放。报告没有异常 message，SystemContext attribution 是待验证推测，不能写成已查明根因。实际请求的启动前身份 guard 已先于探针执行；末尾 APK/boot guard 虽存在，单独 exit 1 无法区分它们是否完成，因此不据此增加后验通过声明。
 
 本次不完成原 2.2/3.2 的缓存验收。后续若复用系统原有 content 入口，应新增独立版本并记录平台契约及实际设备入口，继续由同一授权 UID 调用，不增加豁免、假包身份或权限修改。
+
+## 标准 content v2：新 1983 版本缓存复用已观察
+
+2026-12-09 后续单次真机执行已补齐“新版缓存复用”的物理证据，见 [physical-burst-v2 归档](../../ispec/changes/roottools-bounded-health-snapshot-20261209/physical-burst-v2/README.md)。原始观察文件 SHA-256 d65c2e9cc493acf1efb612b6182b74fd6d76b5bfb6b5a534cffa57cef97d631f；原设备 gate run-d534c5c935074f6b9682cb350961b116 为 PASS / returnCode0，原始工具退出0且未截断。APK、平台JAR、探针JAR和boot/SDK的前后guard之后，实际输出了独立成功marker。
+
+v2复用手机原有 Content.main，以同一实际UID0连续四次调用。四份wireJson完全相同，均available、sampleDurationMs1122、elapsedRealtimeMs725983257、observedAtMs1796813904440；调用elapsed为1158/7/3/4ms，返回时快照年龄6/14/17/21ms。包含采样区间的年龄为1128/1136/1139/1143ms，均在5000ms有效期内；总burst窗口1174ms。因此本窗口观察到真实缓存复用及未刷新时间戳。
+
+该结论取代“尚无任何新版cache观察”的当前状态，但不改变前述四查询和v1各自的历史事实。v1原SecurityException/零回包和原FAIL不被覆盖。只读验收器逐字校验原平台stdout对应wireJson、原始工具与报告/marker相等、请求与connector摘要一致，拒绝额外输出或缺失终态。实际观察与构建回执分别保存，未重复采样、重建或修改App生产代码。
+
+本次四响应均available，**未观察失败冷却**。记录的是这一固定进程内的实际调用窗口，不是任意时刻可用、全平台硬wall deadline或零I/O/能耗证明。增量I/O开销、新独立硬件对照及24/72小时稳定性仍未完成。原任务3.5的固定执行/归档完成；2.2的综合time/I/O目标仍保留未完成部分，原apply不标整体完成。

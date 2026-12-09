@@ -45,3 +45,9 @@ One provider repository serves requests. Usable immutable cache entries require 
 JVM fixtures cover units, UFS codes, invalid/overflow readings, boot I/O scope, cache/single-flight and access policy, plus the real 16330-ms suspend overrun, 5000/5001-ms boundary, full-window cache expiry, failure cooldown and invalid clocks. Existing quality/security checks, app unit tests, lint and APK assembly cover source integration. See the owning change roottools-bounded-health-snapshot-20261209 for actual status and receipts.
 
 Installation, caller identity, independent Xiaomi comparisons and observed query overhead are separate parent-coordinator acceptance. Passing source fixtures does not imply the installed phone contains this provider. Remove the provider declaration/producer to roll back source; no device settings or user records are changed by observation.
+
+## 2026-12-09 实机缓存窗口
+
+新1983 APK在标准content入口的同进程四次实际读取中返回逐字相同的available快照，采样窗口1122ms，调用elapsed1158/7/3/4ms；返回时完整有效年龄1128/1136/1139/1143ms，时间戳未刷新。这是本次窗口的物理缓存观察，来源、独立后验身份marker及原始回包见[验证报告](validation/2026-12-09-bounded-health-snapshot.md)和原change的physical-burst-v2目录。
+
+先前SystemContext v1的SecurityException/零响应仍单独保留，不能视为已解决的根因；v2直接复用平台自身命令及实际UID授权，不修改权限。此次全部响应available，未观察失败冷却；不从有限样本推导通用IPC硬截止、增量I/O/能耗或24/72小时稳定性。

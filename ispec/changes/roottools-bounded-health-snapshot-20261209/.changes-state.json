@@ -84,6 +84,14 @@
       "checkedAt": "2026-12-09T10:56:07.864Z",
       "durationMs": 24.53091699999993,
       "outcome": "accepted"
+    },
+    {
+      "stageId": "apply",
+      "runId": null,
+      "operation": "start",
+      "checkedAt": "2026-12-09T11:05:20.208Z",
+      "durationMs": 22.553125000000023,
+      "outcome": "accepted"
     }
   ],
   "measurementJournal": {
@@ -189,6 +197,39 @@
       "executable": "ispec",
       "commandDigest": "24642a4bfc22e3810d359f57be518578b18b37b2d7d92ded2294489e5faff43a",
       "receiptPath": "health-content-burst-v2-strict.measure.json"
+    },
+    {
+      "runId": null,
+      "stageId": "apply",
+      "category": "validation",
+      "attemptId": "edbb8bb1-9973-4d56-8a75-b86b6fb62e17",
+      "id": "e6ed1ec0-7bc7-4205-a415-809eeb8cd7b7",
+      "startedAt": "2026-12-09T11:05:20.545Z",
+      "executable": "python3",
+      "commandDigest": "aa740b5551239d74b64e46a59215234fa58c1bf15df84fcf89cfd39726a85bd3",
+      "receiptPath": "burst-v2-physical-archive.measure.json"
+    },
+    {
+      "runId": null,
+      "stageId": "apply",
+      "category": "validation",
+      "attemptId": "edbb8bb1-9973-4d56-8a75-b86b6fb62e17",
+      "id": "03dbf1bd-b1d3-422d-9dde-a6ea395f9672",
+      "startedAt": "2026-12-09T11:16:19.549Z",
+      "executable": "python3",
+      "commandDigest": "c327c87f5f86466cb8a9de6f98402348bd6a9bce34a5086f81f458ef9d2d6e1d",
+      "receiptPath": "burst-v2-receipt-metadata.measure.json"
+    },
+    {
+      "runId": null,
+      "stageId": "apply",
+      "category": "validation",
+      "attemptId": "edbb8bb1-9973-4d56-8a75-b86b6fb62e17",
+      "id": "149b0aa2-2eb7-4174-a196-07fd3ec8f8e4",
+      "startedAt": "2026-12-09T11:16:19.950Z",
+      "executable": "ispec",
+      "commandDigest": "24642a4bfc22e3810d359f57be518578b18b37b2d7d92ded2294489e5faff43a",
+      "receiptPath": "burst-v2-physical-strict.measure.json"
     }
   ],
   "runMeasurements": [
@@ -361,6 +402,63 @@
       "receipt": {
         "path": "health-content-burst-v2-strict.measure.json",
         "sha256": "293075b1dff880d577953378a7218bb0624415c8b5ac09bfcf977dc740e7819b"
+      }
+    },
+    {
+      "id": "e6ed1ec0-7bc7-4205-a415-809eeb8cd7b7",
+      "runId": null,
+      "stageId": "apply",
+      "attemptId": "edbb8bb1-9973-4d56-8a75-b86b6fb62e17",
+      "commandDigest": "aa740b5551239d74b64e46a59215234fa58c1bf15df84fcf89cfd39726a85bd3",
+      "category": "validation",
+      "executable": "python3",
+      "startedAt": "2026-12-09T11:05:20.545Z",
+      "finishedAt": "2026-12-09T11:05:20.606Z",
+      "durationMs": 39.34779199999997,
+      "exitCode": 0,
+      "signal": null,
+      "errorCode": null,
+      "receipt": {
+        "path": "burst-v2-physical-archive.measure.json",
+        "sha256": "7b26d525ad3594ea07bee7f358821a8ab721dbdad2c7d2cd7a294ecf784f1e84"
+      }
+    },
+    {
+      "id": "03dbf1bd-b1d3-422d-9dde-a6ea395f9672",
+      "runId": null,
+      "stageId": "apply",
+      "attemptId": "edbb8bb1-9973-4d56-8a75-b86b6fb62e17",
+      "commandDigest": "c327c87f5f86466cb8a9de6f98402348bd6a9bce34a5086f81f458ef9d2d6e1d",
+      "category": "validation",
+      "executable": "python3",
+      "startedAt": "2026-12-09T11:16:19.549Z",
+      "finishedAt": "2026-12-09T11:16:19.610Z",
+      "durationMs": 37.315750000000094,
+      "exitCode": 0,
+      "signal": null,
+      "errorCode": null,
+      "receipt": {
+        "path": "burst-v2-receipt-metadata.measure.json",
+        "sha256": "614f1441e881eb239000145ed38439c39fa099fc7dccd64d68a8093eb6274a71"
+      }
+    },
+    {
+      "id": "149b0aa2-2eb7-4174-a196-07fd3ec8f8e4",
+      "runId": null,
+      "stageId": "apply",
+      "attemptId": "edbb8bb1-9973-4d56-8a75-b86b6fb62e17",
+      "commandDigest": "24642a4bfc22e3810d359f57be518578b18b37b2d7d92ded2294489e5faff43a",
+      "category": "validation",
+      "executable": "ispec",
+      "startedAt": "2026-12-09T11:16:19.950Z",
+      "finishedAt": "2026-12-09T11:16:20.277Z",
+      "durationMs": 312.06970800000005,
+      "exitCode": 0,
+      "signal": null,
+      "errorCode": null,
+      "receipt": {
+        "path": "burst-v2-physical-strict.measure.json",
+        "sha256": "ea50e81b0e4f06c9d83dab01fb33c5c681ba1e7815420e738c0468031cf6d569"
       }
     }
   ]
