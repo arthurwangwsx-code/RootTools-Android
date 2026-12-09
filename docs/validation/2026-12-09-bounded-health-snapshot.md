@@ -4,7 +4,7 @@
 
 This local candidate implements the RootTools producer for the Android platform health boundary. The contract is in ../32-device-health-snapshot.md and the owning native iSpec change is roottools-bounded-health-snapshot-20261209. Its existing apply attempt is edbb8bb1-9973-4d56-8a75-b86b6fb62e17.
 
-The candidate was built from canonical master at baseline 2d1a23222f7e9b7c18e35a8cb2bd9624880b5586 plus this change and preserved pre-existing UI, capability-center and Tailscale work. The agent did not edit or stage those unrelated paths. This is working-tree build evidence, not a claim that the entire APK is reproducible from the health commit alone.
+The final normal-release candidate was built from canonical master at health commit 572ca7d64055499fe7a3e821fd56df8b1c7d75bd (baseline 2d1a23222f7e9b7c18e35a8cb2bd9624880b5586) plus preserved pre-existing UI, capability-center and Tailscale work. The health commit contains 23 exact task paths, preserves the contents of 33 unrelated modified files and leaves the original empty index unchanged. This is working-tree build evidence, not a claim that the entire APK is reproducible from the health commit alone.
 
 The full candidate source fingerprint is b78ee29342ce6388b479c8c5c1d37e0467416ff6b37cc482163021fde51d2c7c across 546 regular files. It hashes sorted unique git ls-files -co --exclude-standard paths, excluding docs/, ispec/, .codex/, .agents/ and *.md; each path is followed by a NUL, raw file bytes and a NUL. The same fingerprint was independently rechecked after assembly.
 
@@ -22,7 +22,7 @@ The full candidate source fingerprint is b78ee29342ce6388b479c8c5c1d37e0467416ff
 
 The six new JVM tests cover UFS consumed-life buckets and unknown codes, physical current-boot I/O scope without stacked-device or partition double counting, units, missing/invalid/overflow readings, immutable monotonic cache and concurrent cold-request behavior, cached probe failure, and fixed caller/method admission.
 
-The main debug test/lint/assembly receipt is run-1c7f3e50c1d4426697656c47d9e65249. The release lint/assembly receipt is run-c6f3f44267554d8ba30b00d7f2fe75b7. These scheduler receipts are in ~/.local/state/personal-build-storage/receipts/.
+The main debug test/lint/assembly receipt is run-1c7f3e50c1d4426697656c47d9e65249. The final normal-release lint/assembly and artifact qualification receipt is run-dee18af1f2bd4ec9a6d05992779edd3a; Gradle completed in 2m45s. The earlier IDE release receipt run-c6f3f44267554d8ba30b00d7f2fe75b7 is source-build evidence only; its test-only APK was withdrawn. These scheduler receipts are in ~/.local/state/personal-build-storage/receipts/.
 
 Both builds used the shared scheduler with canonical source read access, an exclusive build/roottools/gradle resource, at most two Gradle workers and bounded JVM memory. Existing CMake caches had build.ninja references to missing rules.ninja; invoking the configured SDK CMake generator against the existing canonical build directories repaired those generated files without deleting source, caches or unrelated work.
 
@@ -32,9 +32,9 @@ The debug APK uses a different local debug certificate from the installed app. T
 
 | Property | Value |
 | --- | --- |
-| APK | ~/project/mobile-android/RootTools/app/build/intermediates/apk/release/app-release.apk |
-| Bytes | 6679970 |
-| APK SHA-256 | bdcb0c3af42d029dc1dd76dacf8e5e27e62eaac9189c5dd0eb35ee875f322afc |
+| APK | ~/project/mobile-android/RootTools/app/build/outputs/apk/release/app-release.apk |
+| Bytes | 6957872 |
+| APK SHA-256 | 35628245c889c87c1c58777fd4e9f4580ce9f3d73890e32f1ade5701bd950da3 |
 | Application ID | com.arthur.roottools |
 | Version | 6 / 0.6.0-beta.1 |
 | Certificate SHA-256 | 58b74dbdf47a6a8035be42395c29fd9345af3d112f4c7dfee447e101968e186e |
@@ -43,9 +43,13 @@ The debug APK uses a different local debug certificate from the installed app. T
 | Authority | com.arthur.roottools.health |
 | Permission | android.permission.DUMP |
 | URI grants | false |
+| android:testOnly | absent; false by default |
+| android:debuggable | absent; false by default |
 | Packaged native ABIs | arm64-v8a and x86_64 |
 
-The supported android.injected.build.abi=arm64-v8a option limits native compilation but the resulting APK still contains both packaged ABI directories. The build uses the injected/IDE output location above. The older app/build/outputs/apk/release/app-release.apk is a September artifact and does not contain this provider; it must not be substituted for the candidate.
+Two previous artifact references are explicitly withdrawn. Before the normal rebuild, outputs/apk/release/app-release.apk was the September artifact with SHA-256 4f097f4449915cca641923bbbd15a35f70d06889d0ebf7a40042a6673dcc68ba and no health provider. The coordinator independently found the same hash on the pre-existing phone backup. The injected IDE build then produced intermediates/apk/release/app-release.apk with SHA-256 bdcb0c3af42d029dc1dd76dacf8e5e27e62eaac9189c5dd0eb35ee875f322afc, but its binary manifest had android:testOnly=true. Normal pm install -r rejected that candidate with INSTALL_FAILED_TEST_ONLY, leaving the existing phone package unchanged.
+
+The final build uses the unchanged standard release configuration, existing release signer and default ABI support, with no android.injected.* property and no installation exemption. Its fresh output-metadata identifies the table's output path, replacing the historical file there. Binary-manifest checks assert the health provider is present and testOnly/debuggable are not true before handoff. One rebuild was refused by the existing severe-load preflight at 20.94 versus its 20.00 guard; no override was used. After other compilation finished, the same bounded normal build passed.
 
 The public certificate hash agrees with the coordinator's observation of the installed signing identity. The short Java hash is not itself proof of certificate equality; Android's normal same-package update verification remains authoritative. No uninstall, signature bypass or package-data reset is part of this change.
 
