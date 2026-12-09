@@ -26,3 +26,8 @@
 - [x] 3.3 原样归档 v1 实机 snapshot_0 SecurityException、零健康回包及 FAIL/exit 1；离线核对通过不等于缓存通过。
 
 v1 原 JAR/源码保持冻结。3.2 仍未完成：本次没有观察到缓存复用或失败冷却；后验 APK/boot guard 缺少独立完成标记，归档明确保留边界。参见 physical-burst-v1/README.md。
+
+- [x] 3.4 固定手机原标准 content launcher/JAR 证据，在独立目录构建 v2；通过 host-only framing 边界测试并冻结新来源/工具/产物，不改 v1 或 App。
+- [ ] 3.5 手机协调者重新核对平台/JAR/APK/boot 后单次执行 v2，归档真实四次原始输出；仅对实际观察到的 cache/cooldown 分别作结论。
+
+v2 复用手机原有 Content.main 的正常 UID 归属与权限检查；它是独立请求，不是 v1 的 fallback。任何权限拒绝、缺失完整结果、stderr 或输出超界均明确保留，不自动重试。

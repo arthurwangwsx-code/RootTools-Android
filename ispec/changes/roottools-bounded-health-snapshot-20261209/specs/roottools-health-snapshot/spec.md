@@ -47,7 +47,7 @@ RootTools SHALL retain completion timestamp semantics and verify the entire Andr
 - **THEN** only the unavailable empty result MAY be reused for a five-second failure cooldown with its original diagnostic window, never as a usable observation.
 
 ### Requirement: 固定同进程只读缓存验收
-工程验证程序 SHALL 使用既有授权 root 身份和同一个 ContentResolver，对固定健康 URI 连续执行四次 snapshot/null/null，不接收 caller-selected 操作或参数，也不改变 App 生产实现。
+第一版 SystemContext 工程验证程序 SHALL 使用既有授权 root 身份和同一个 ContentResolver，对固定健康 URI 连续执行四次 snapshot/null/null，不接收 caller-selected 操作或参数，也不改变 App 生产实现。
 
 #### Scenario: 同进程重复读取
 - **WHEN** 唯一设备协调者执行已核对源码与产物摘要的验证程序
@@ -56,3 +56,14 @@ RootTools SHALL retain completion timestamp semantics and verify the entire Andr
 #### Scenario: 平台拒绝或情形未出现
 - **WHEN** SystemContext 或 Provider 权限被拒绝，或者实际结果没有观察到缓存复用/失败冷却
 - **THEN** 验收 SHALL 明确记录失败或未观察到，不增加权限豁免、不切换通路、不自动重试、不借助 sleep、wake lock 或强制 suspend 制造结果。
+
+### Requirement: 独立标准平台 CLI 缓存验收
+第二版工程验证程序 SHALL 复用已观察手机的原有 Content.main 入口，以实际进程 UID 执行四次固定健康 snapshot，不构造调用包身份、不改变权限或平台实现。
+
+#### Scenario: 标准 CLI 返回或吞掉异常
+- **WHEN** 固定平台入口在同一进程内返回
+- **THEN** 程序 SHALL 保留有界 stdout/stderr 和 elapsed 窗口，仅在 stderr 为空、输出未截断且完整单个健康 JSON 合同通过时计为一次响应；四响应成功 SHALL NOT 自动声明缓存验收通过。
+
+#### Scenario: 平台拒绝、提前退出或输出缺失
+- **WHEN** 平台拒绝、输出超界、非预期错误流或最终报告缺失
+- **THEN** 本次验收 SHALL 失败或保持未确认，不增加豁免、不自动重放；已冻结的 v1 源码、产物和失败回执 SHALL 保持不变。

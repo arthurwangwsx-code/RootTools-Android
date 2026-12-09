@@ -76,6 +76,14 @@
       "checkedAt": "2026-12-09T10:47:27.702Z",
       "durationMs": 25.301333,
       "outcome": "accepted"
+    },
+    {
+      "stageId": "apply",
+      "runId": null,
+      "operation": "start",
+      "checkedAt": "2026-12-09T10:56:07.864Z",
+      "durationMs": 24.53091699999993,
+      "outcome": "accepted"
     }
   ],
   "measurementJournal": {
@@ -159,6 +167,28 @@
       "executable": "ispec",
       "commandDigest": "24642a4bfc22e3810d359f57be518578b18b37b2d7d92ded2294489e5faff43a",
       "receiptPath": "burst-v1-failure-strict.measure.json"
+    },
+    {
+      "runId": null,
+      "stageId": "apply",
+      "category": "build",
+      "attemptId": "edbb8bb1-9973-4d56-8a75-b86b6fb62e17",
+      "id": "eb2c097f-554f-47fc-a0f1-202cd29b4cf0",
+      "startedAt": "2026-12-09T10:56:08.272Z",
+      "executable": "python3",
+      "commandDigest": "d776178e1d79578ee41c8739eb13c30e53013150b8e35bf7bdf10a1e487907f6",
+      "receiptPath": "health-content-burst-v2-build.measure.json"
+    },
+    {
+      "runId": null,
+      "stageId": "apply",
+      "category": "validation",
+      "attemptId": "edbb8bb1-9973-4d56-8a75-b86b6fb62e17",
+      "id": "4bcbd541-45ff-48fb-8739-ea46517b1a95",
+      "startedAt": "2026-12-09T10:56:10.817Z",
+      "executable": "ispec",
+      "commandDigest": "24642a4bfc22e3810d359f57be518578b18b37b2d7d92ded2294489e5faff43a",
+      "receiptPath": "health-content-burst-v2-strict.measure.json"
     }
   ],
   "runMeasurements": [
@@ -293,6 +323,44 @@
       "receipt": {
         "path": "burst-v1-failure-strict.measure.json",
         "sha256": "e6791e57e717614c189fbeba5c4725ed62d3c5ebdb7398487a7918e53d8443ea"
+      }
+    },
+    {
+      "id": "eb2c097f-554f-47fc-a0f1-202cd29b4cf0",
+      "runId": null,
+      "stageId": "apply",
+      "attemptId": "edbb8bb1-9973-4d56-8a75-b86b6fb62e17",
+      "commandDigest": "d776178e1d79578ee41c8739eb13c30e53013150b8e35bf7bdf10a1e487907f6",
+      "category": "build",
+      "executable": "python3",
+      "startedAt": "2026-12-09T10:56:08.272Z",
+      "finishedAt": "2026-12-09T10:56:10.449Z",
+      "durationMs": 2149.2975,
+      "exitCode": 0,
+      "signal": null,
+      "errorCode": null,
+      "receipt": {
+        "path": "health-content-burst-v2-build.measure.json",
+        "sha256": "48588651539d09603021dec39188a0a35fc7cd23d3d00a8f02eb8e83ac8a04db"
+      }
+    },
+    {
+      "id": "4bcbd541-45ff-48fb-8739-ea46517b1a95",
+      "runId": null,
+      "stageId": "apply",
+      "attemptId": "edbb8bb1-9973-4d56-8a75-b86b6fb62e17",
+      "commandDigest": "24642a4bfc22e3810d359f57be518578b18b37b2d7d92ded2294489e5faff43a",
+      "category": "validation",
+      "executable": "ispec",
+      "startedAt": "2026-12-09T10:56:10.817Z",
+      "finishedAt": "2026-12-09T10:56:11.167Z",
+      "durationMs": 333.03179200000005,
+      "exitCode": 0,
+      "signal": null,
+      "errorCode": null,
+      "receipt": {
+        "path": "health-content-burst-v2-strict.measure.json",
+        "sha256": "293075b1dff880d577953378a7218bb0624415c8b5ac09bfcf977dc740e7819b"
       }
     }
   ]
