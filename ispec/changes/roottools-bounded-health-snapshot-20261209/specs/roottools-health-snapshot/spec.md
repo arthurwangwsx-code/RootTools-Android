@@ -45,3 +45,14 @@ RootTools SHALL retain completion timestamp semantics and verify the entire Andr
 - **THEN** RootTools SHALL return probe_clock_invalid with empty measurements and SHALL NOT cache that result.
 - **WHEN** a valid-clock collection fails or exceeds its budget
 - **THEN** only the unavailable empty result MAY be reused for a five-second failure cooldown with its original diagnostic window, never as a usable observation.
+
+### Requirement: 固定同进程只读缓存验收
+工程验证程序 SHALL 使用既有授权 root 身份和同一个 ContentResolver，对固定健康 URI 连续执行四次 snapshot/null/null，不接收 caller-selected 操作或参数，也不改变 App 生产实现。
+
+#### Scenario: 同进程重复读取
+- **WHEN** 唯一设备协调者执行已核对源码与产物摘要的验证程序
+- **THEN** 程序 SHALL 在内存保存每次原始 JSON 和 Android elapsed 起止，只在结束时输出一次；缓存成功仅由实际重复快照、未重置时间戳及有效窗口证据判定。
+
+#### Scenario: 平台拒绝或情形未出现
+- **WHEN** SystemContext 或 Provider 权限被拒绝，或者实际结果没有观察到缓存复用/失败冷却
+- **THEN** 验收 SHALL 明确记录失败或未观察到，不增加权限豁免、不切换通路、不自动重试、不借助 sleep、wake lock 或强制 suspend 制造结果。

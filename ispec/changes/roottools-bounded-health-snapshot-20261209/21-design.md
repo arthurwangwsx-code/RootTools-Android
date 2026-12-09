@@ -19,3 +19,9 @@ Source schema/semantics are in docs/32-device-health-snapshot.md and generated J
 ## Risks and validation
 
 JVM tests cover UFS zero/reserved/exceeded buckets, missing/invalid/overflow values, physical-only I/O, capacity and power units, monotonic cache invalidation, concurrent cold requests, fixed methods and caller rejection. Existing quality/security checks plus targeted tests, lint and assembly validate integration. Installation and independent Xiaomi comparisons require the parent device coordinator; source success is not phone success.
+
+## 同进程 burst 验证设计
+
+验证入口为 scripts/validation/roottools-health-cache-burst/RootToolsHealthCacheBurst.java。固定 URI、snapshot/null/null 与四次同步调用；每次只在内存保存原始 JSON 和 elapsedRealtime 起止，最后输出一个 envelope。初始化只复用 ActivityThread.currentActivityThread/systemMain/getSystemContext；拒绝时不添加 API 豁免、不伪造 package attribution、不换其他 IPC 入口。
+
+JDK17/SDK35/D8 构建独立 dex-only JAR，单线程与有界内存，记录源码/配方/工具及产物摘要，保留原 APK 与所有 WIP。验证程序接受的结果仍由 RootTools 原 DUMP/UID gate 授权；ok 只描述四次 IPC 返回。缓存验收须离线核对原始快照未重置时间戳；失败冷却未出现即保留未测。进程内连续调用减少 content CLI 启动间隔，但不是硬 IPC 延迟或零 I/O/功耗保证。
