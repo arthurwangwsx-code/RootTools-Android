@@ -79,6 +79,24 @@ RootTools **不**：
 ```
 
 因此禁用开机恢复时可以精确删除 RootTools 自己拥有的文件，不扫描或修改其它 Magisk 脚本。
+为兼容早期 RootTools 设备，页面还会识别固定旧路径
+`/data/adb/service.d/99-tailscale-root.sh`。标记匹配仅用于诊断，不能证明整文件所有权。
+存在旧路径（包括禁用文件或符号链接）时，enableBoot/disableBoot在任何写入前拒绝，保留原件。
+没有确认原文和独立恢复副本前，不自动删除或迁移旧脚本；这项迁移仍BLOCKED。
+
+### 后台服务控制语义
+
+Root Tailscale 页面把“后台进程生命周期”和“Tailnet 联网健康”拆成两个状态：
+
+- Root 私网主开关控制受管 tailscaled 当前是否运行；
+- 打开主开关只要求 runtime 可执行、socket 能创建，不要求当下已经完成 Tailnet 登录；
+- Tailnet 健康单独显示“在线 / 未连接 / 未运行”；
+- 关闭主开关会停止受管 daemon、清理 RootTools 自有 socket/临时 PID/旧路由，但保留 state 文件；
+- 开机恢复是独立开关，不因当前进程 Stop 自动改变；
+- 页面额外显示开机自启来源：RootTools 管理 / 旧版 service.d / 关闭。
+
+这样即使控制面暂时不可达或节点需要重新登录，用户仍能在 App 里明确停止后台进程，而不是被
+“未在线”状态阻止生命周期操作。
 
 ## 4. 状态机
 
@@ -261,3 +279,8 @@ JVM：
 8. Root TCP ADB 能通过 root tailnet IP 真实远程连接；
 9. reboot 验收通过后再把该路径作为远程 reboot 的可信前置条件；
 10. 机器可读 release receipt 与当前 `versionCode` / `versionName` / 最终 APK SHA-256 一致，发布门 PASS。
+
+
+## 2026-12-11 审查修复边界
+
+后台启动预算45秒覆盖25秒socket等待及正常停止观察。停止仅对当前boot、PID/startTicks、精确exe和固定socket参数核验匹配的daemon发TERM；不使用KILL兜底。固定socket匹配但exe变成(deleted)或身份未知时返回未确认，保留socket/state并不启动第二daemon。历史auth收据继续核验原身份。真实网络/开机变更未在本次三星Agent接入任务执行，不据JVM或构建门禁声称通过。

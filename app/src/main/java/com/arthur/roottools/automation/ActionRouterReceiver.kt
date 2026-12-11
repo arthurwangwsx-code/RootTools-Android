@@ -2,8 +2,6 @@ package com.arthur.roottools.automation
 
 import android.app.Activity
 import android.content.BroadcastReceiver
-import android.content.ClipData
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import com.arthur.roottools.R
@@ -11,8 +9,6 @@ import com.arthur.roottools.app.rootToolsContainer
 import com.arthur.roottools.core.agent.AgentOverlayMode
 import com.arthur.roottools.core.agent.AgentSessionState
 import com.arthur.roottools.core.agent.AgentSessionStatus
-import com.arthur.roottools.core.shadow.ShadowDisplayPolicy
-import com.arthur.roottools.core.shadow.ShadowDisplayTextStrategy
 import com.arthur.roottools.data.DeviceHealthCollector
 import com.arthur.roottools.feature.integrity.data.IntegrityBaselineStore
 import com.arthur.roottools.feature.integrity.data.IntegrityReportStore
@@ -20,9 +16,8 @@ import com.arthur.roottools.feature.integrity.data.IntegrityRepository
 import com.arthur.roottools.feature.integrity.model.IntegrityReportFormat
 import com.arthur.roottools.feature.integrity.model.IntegrityScanMode
 import com.arthur.roottools.model.PerformanceMode
-import com.arthur.roottools.model.PrivilegeRouteBackend
-import com.arthur.roottools.model.ShadowDisplayActionResult
 import com.arthur.roottools.model.ShadowDisplayStatus
+import com.arthur.roottools.policy.ShadowDisplayTextInput
 import com.arthur.roottools.service.CpuPolicyService
 import com.arthur.roottools.workflow.ManagedWorkflowController
 import com.arthur.roottools.workflow.ManagedWorkflowId
@@ -30,7 +25,6 @@ import com.arthur.roottools.workflow.ManagedWorkflowRequest
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.json.JSONObject
 import java.util.Base64
@@ -117,6 +111,7 @@ class ActionRouterReceiver : BroadcastReceiver() {
         val packageController = container.createPackagePolicyController("Automation")
         val shadowDisplayController = container.createShadowDisplayController("Automation")
         val agentSessionManager = container.agentSessionManager
+        val expectedSessionId = intent.getStringExtra(EXTRA_EXPECTED_SESSION_ID)
         return when (command) {
             AutomationCommand.GET_STATUS -> {
                 val adb = container.adbRepository.read()
@@ -350,6 +345,7 @@ class ActionRouterReceiver : BroadcastReceiver() {
                     width = intent.getIntExtra(EXTRA_WIDTH, DEFAULT_SHADOW_WIDTH),
                     height = intent.getIntExtra(EXTRA_HEIGHT, DEFAULT_SHADOW_HEIGHT),
                     densityDpi = intent.getIntExtra(EXTRA_DENSITY_DPI, DEFAULT_SHADOW_DENSITY_DPI),
+                    expectedSessionId = expectedSessionId,
                 )
                 val status = shadowDisplayController.status().getOrNull()
                 if (action.success) {
@@ -366,7 +362,7 @@ class ActionRouterReceiver : BroadcastReceiver() {
                 )
             }
             AutomationCommand.SHADOW_STOP -> {
-                val action = shadowDisplayController.stop()
+                val action = shadowDisplayController.stop(expectedSessionId)
                 if (action.success) agentSessionManager.stop()
                 AutomationActionResult(
                     requestId = requestId,
@@ -379,7 +375,7 @@ class ActionRouterReceiver : BroadcastReceiver() {
             AutomationCommand.SHADOW_LAUNCH -> {
                 val packageName = intent.getStringExtra(EXTRA_PACKAGE)
                     ?: return AutomationActionResult(requestId, command.wireName, false, "Missing package")
-                val action = shadowDisplayController.launchPackage(packageName)
+                val action = shadowDisplayController.launchPackage(packageName, expectedSessionId)
                 if (action.success) {
                     val label = runCatching {
                         val info = context.packageManager.getApplicationInfo(packageName, 0)
@@ -403,6 +399,7 @@ class ActionRouterReceiver : BroadcastReceiver() {
                 val action = shadowDisplayController.tap(
                     x = intent.getIntExtra(EXTRA_X, Int.MIN_VALUE),
                     y = intent.getIntExtra(EXTRA_Y, Int.MIN_VALUE),
+                    expectedSessionId = expectedSessionId,
                 )
                 if (action.success) agentSessionManager.updateStep(context.getString(R.string.agent_session_interacting_step))
                 AutomationActionResult(
@@ -420,6 +417,7 @@ class ActionRouterReceiver : BroadcastReceiver() {
                     x2 = intent.getIntExtra(EXTRA_X2, Int.MIN_VALUE),
                     y2 = intent.getIntExtra(EXTRA_Y2, Int.MIN_VALUE),
                     durationMs = intent.getIntExtra(EXTRA_DURATION_MS, DEFAULT_SHADOW_SWIPE_DURATION_MS),
+                    expectedSessionId = expectedSessionId,
                 )
                 if (action.success) agentSessionManager.updateStep(context.getString(R.string.agent_session_interacting_step))
                 AutomationActionResult(
@@ -433,7 +431,7 @@ class ActionRouterReceiver : BroadcastReceiver() {
             AutomationCommand.SHADOW_TEXT -> {
                 val text = intent.getStringExtra(EXTRA_TEXT)
                     ?: return AutomationActionResult(requestId, command.wireName, false, "Missing text")
-                val action = sendShadowText(context, shadowDisplayController, text)
+                val action = ShadowDisplayTextInput.send(context, shadowDisplayController, text, expectedSessionId)
                 if (action.success) agentSessionManager.updateStep(context.getString(R.string.agent_session_interacting_step))
                 AutomationActionResult(
                     requestId,
@@ -444,7 +442,7 @@ class ActionRouterReceiver : BroadcastReceiver() {
                 )
             }
             AutomationCommand.SHADOW_CAPTURE -> {
-                val preview = shadowDisplayController.capturePreview().getOrElse { error ->
+                val preview = shadowDisplayController.capturePreview(expectedSessionId).getOrElse { error ->
                     return AutomationActionResult(requestId, command.wireName, false, error.message ?: "Shadow capture failed")
                 }
                 if (preview.size > MAX_AUTOMATION_PREVIEW_BYTES) {
@@ -465,48 +463,9 @@ class ActionRouterReceiver : BroadcastReceiver() {
         }
     }
 
-    private suspend fun sendShadowText(
-        context: Context,
-        controller: com.arthur.roottools.policy.ShadowDisplayController,
-        text: String,
-    ): ShadowDisplayActionResult = when (ShadowDisplayPolicy.textStrategy(text)) {
-        ShadowDisplayTextStrategy.KEY_EVENTS -> controller.typeText(text)
-        ShadowDisplayTextStrategy.CLIPBOARD_PASTE -> pasteShadowText(context, controller, text)
-        null -> ShadowDisplayActionResult(
-            success = false,
-            backend = PrivilegeRouteBackend.NONE,
-            detail = "Text is too long or contains unsupported control data",
-        )
-    }
-
-    private suspend fun pasteShadowText(
-        context: Context,
-        controller: com.arthur.roottools.policy.ShadowDisplayController,
-        text: String,
-    ): ShadowDisplayActionResult {
-        val clipboard = context.getSystemService(ClipboardManager::class.java)
-            ?: return ShadowDisplayActionResult(false, PrivilegeRouteBackend.NONE, "Clipboard service unavailable")
-        val previousClip = runCatching { clipboard.primaryClip }.getOrNull()
-        return try {
-            clipboard.setPrimaryClip(ClipData.newPlainText("RootTools shadow input", text))
-            val action = controller.paste()
-            delay(SHADOW_CLIPBOARD_SETTLE_MS)
-            action
-        } catch (error: Throwable) {
-            ShadowDisplayActionResult(
-                success = false,
-                backend = PrivilegeRouteBackend.NONE,
-                detail = error.message?.take(160) ?: "Unable to paste Unicode text",
-            )
-        } finally {
-            runCatching {
-                if (previousClip != null) clipboard.setPrimaryClip(previousClip)
-                else clipboard.clearPrimaryClip()
-            }
-        }
-    }
-
     private fun ShadowDisplayStatus.toAutomationJson(): JSONObject = JSONObject()
+        .put("shadowBridgeVersion", 1)
+        .put("supportsExpectedSession", true)
         .put("state", state.name)
         .put("running", running)
         .put("displayId", displayId ?: JSONObject.NULL)
@@ -517,6 +476,7 @@ class ActionRouterReceiver : BroadcastReceiver() {
         .put("processAlive", processAlive)
         .put("displayActive", displayActive)
         .put("startedAtMs", startedAtMs ?: JSONObject.NULL)
+        .put("sessionId", sessionId ?: JSONObject.NULL)
         .put("error", error ?: JSONObject.NULL)
 
     private fun AgentSessionState.toAutomationJson(): JSONObject = JSONObject()
@@ -570,11 +530,11 @@ class ActionRouterReceiver : BroadcastReceiver() {
         const val EXTRA_TEXT = "text"
         const val EXTRA_OVERLAY_MODE = "overlay_mode"
         const val EXTRA_REQUEST_ID = "request_id"
+        const val EXTRA_EXPECTED_SESSION_ID = "expected_session_id"
         private const val DEFAULT_SHADOW_WIDTH = 720
         private const val DEFAULT_SHADOW_HEIGHT = 1600
         private const val DEFAULT_SHADOW_DENSITY_DPI = 320
         private const val DEFAULT_SHADOW_SWIPE_DURATION_MS = 300
-        private const val SHADOW_CLIPBOARD_SETTLE_MS = 300L
         private const val MAX_AUTOMATION_PREVIEW_BYTES = 512 * 1024
         private const val ADB_TYPED_CLIENT_ID = "adb-shell-semantic"
         private val REQUEST_ID_REGEX = Regex("^[A-Za-z0-9._:-]{1,80}$")

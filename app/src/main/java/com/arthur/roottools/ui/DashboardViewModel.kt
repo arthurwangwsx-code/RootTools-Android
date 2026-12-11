@@ -115,7 +115,7 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
         bootstrapStarted = true
         viewModelScope.launch {
             _state.update { it.copy(loading = true, error = null, notificationsGranted = notificationsGranted(getApplication())) }
-            val rootGranted = rootAuthorizationManager.request(timeoutSeconds = 60).granted
+            val rootGranted = rootAuthorizationManager.state.value.granted
             val adb = if (rootGranted) adbRepository.read() else AdbSnapshot()
             val snapshot = if (rootGranted) mergeAdbIntoSnapshot(repository.readSnapshot(), adb) else DeviceSnapshot(rootAvailable = false)
             if (rootGranted) {

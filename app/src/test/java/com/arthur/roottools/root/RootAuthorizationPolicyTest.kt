@@ -28,4 +28,40 @@ class RootAuthorizationPolicyTest {
 
         assertEquals(RootAuthorizationStatus.DENIED_OR_TIMEOUT, result.status)
     }
+
+    @Test
+    fun stderrExplainsRootAuthorizationFailure() {
+        val result = RootAuthorizationPolicy.fromProbe(
+            RootCommandResult(1, "", "permission denied"),
+        )
+
+        assertEquals(RootAuthorizationStatus.DENIED_OR_TIMEOUT, result.status)
+        assertEquals("permission denied", result.detail)
+    }
+
+    @Test
+    fun appLevelSuVisibilityBlockIsIdentified() {
+        val result = RootAuthorizationPolicy.fromProbe(
+            RootCommandResult(
+                127,
+                "",
+                "Cannot run program \"su\": error=13, Permission denied",
+            ),
+        )
+
+        assertEquals(RootAuthorizationIssue.SU_VISIBILITY_BLOCKED, result.issue)
+    }
+
+    @Test
+    fun missingMagiskDaemonIsIdentified() {
+        val result = RootAuthorizationPolicy.fromProbe(
+            RootCommandResult(
+                1,
+                "",
+                "Cannot connect to daemon: Connection refused (os error 111)",
+            ),
+        )
+
+        assertEquals(RootAuthorizationIssue.MAGISK_DAEMON_UNAVAILABLE, result.issue)
+    }
 }

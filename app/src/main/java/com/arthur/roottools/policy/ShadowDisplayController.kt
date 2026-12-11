@@ -1,6 +1,7 @@
 package com.arthur.roottools.policy
 
 import com.arthur.roottools.data.RootActionAuditStore
+import com.arthur.roottools.core.shadow.ShadowSessionGate
 import com.arthur.roottools.core.shadow.ShadowDisplayPolicy
 import com.arthur.roottools.core.shadow.ShadowDisplayStatusParser
 import com.arthur.roottools.model.PrivilegeRouteBackend
@@ -14,6 +15,30 @@ class ShadowDisplayController(
     private val auditStore: RootActionAuditStore,
     private val auditSource: String,
 ) {
+    suspend fun start(width: Int, height: Int, densityDpi: Int, expectedSessionId: String? = null): ShadowDisplayActionResult =
+        sharedGate.execute(expectedSessionId, { status().getOrNull()?.sessionId }) { startUnlocked(width, height, densityDpi) }
+
+    suspend fun stop(expectedSessionId: String? = null): ShadowDisplayActionResult =
+        sharedGate.execute(expectedSessionId, { status().getOrNull()?.sessionId }) { stopUnlocked() }
+
+    suspend fun launchPackage(packageName: String, expectedSessionId: String? = null): ShadowDisplayActionResult =
+        sharedGate.execute(expectedSessionId, { status().getOrNull()?.sessionId }) { launchPackageUnlocked(packageName) }
+
+    suspend fun tap(x: Int, y: Int, expectedSessionId: String? = null): ShadowDisplayActionResult =
+        sharedGate.execute(expectedSessionId, { status().getOrNull()?.sessionId }) { tapUnlocked(x, y) }
+
+    suspend fun swipe(x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Int, expectedSessionId: String? = null): ShadowDisplayActionResult =
+        sharedGate.execute(expectedSessionId, { status().getOrNull()?.sessionId }) { swipeUnlocked(x1, y1, x2, y2, durationMs) }
+
+    suspend fun typeText(text: String, expectedSessionId: String? = null): ShadowDisplayActionResult =
+        sharedGate.execute(expectedSessionId, { status().getOrNull()?.sessionId }) { typeTextUnlocked(text) }
+
+    suspend fun paste(expectedSessionId: String? = null): ShadowDisplayActionResult =
+        sharedGate.execute(expectedSessionId, { status().getOrNull()?.sessionId }) { pasteUnlocked() }
+
+    suspend fun capturePreview(expectedSessionId: String? = null): Result<ByteArray> =
+        sharedGate.execute(expectedSessionId, { status().getOrNull()?.sessionId }) { capturePreviewUnlocked() }
+
     suspend fun status(): Result<ShadowDisplayStatus> {
         val result = privilegeRouter.shadowDisplayStatus()
         return if (result.success && result.value != null) {
@@ -23,7 +48,7 @@ class ShadowDisplayController(
         }
     }
 
-    suspend fun start(width: Int, height: Int, densityDpi: Int): ShadowDisplayActionResult {
+    private suspend fun startUnlocked(width: Int, height: Int, densityDpi: Int): ShadowDisplayActionResult {
         val config = ShadowDisplayPolicy.config(width, height, densityDpi)
             ?: return invalid("Invalid display size or density")
         val before = status().getOrNull()
@@ -48,7 +73,7 @@ class ShadowDisplayController(
         )
     }
 
-    suspend fun stop(): ShadowDisplayActionResult {
+    private suspend fun stopUnlocked(): ShadowDisplayActionResult {
         val before = status().getOrNull()
         val result = privilegeRouter.stopShadowDisplay()
         val after = status().getOrNull()
@@ -66,7 +91,7 @@ class ShadowDisplayController(
         return ShadowDisplayActionResult(success, if (success) result.backend else PrivilegeRouteBackend.NONE, result.detail)
     }
 
-    suspend fun launchPackage(packageName: String): ShadowDisplayActionResult {
+    private suspend fun launchPackageUnlocked(packageName: String): ShadowDisplayActionResult {
         val pkg = ShadowDisplayPolicy.packageName(packageName) ?: return invalid("Invalid package name")
         val before = status().getOrNull()
         if (before?.running != true) return invalid("Shadow display is not running")
@@ -83,7 +108,7 @@ class ShadowDisplayController(
         return ShadowDisplayActionResult(result.success, result.backend, result.detail)
     }
 
-    suspend fun tap(x: Int, y: Int): ShadowDisplayActionResult {
+    private suspend fun tapUnlocked(x: Int, y: Int): ShadowDisplayActionResult {
         val current = status().getOrNull() ?: return invalid("Unable to read shadow display")
         if (!current.running) return invalid("Shadow display is not running")
         val safeX = ShadowDisplayPolicy.coordinate(x, current.config.width) ?: return invalid("X coordinate is outside the display")
@@ -91,7 +116,7 @@ class ShadowDisplayController(
         return privilegeRouter.tapShadowDisplay(safeX, safeY).toActionResult()
     }
 
-    suspend fun swipe(x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Int): ShadowDisplayActionResult {
+    private suspend fun swipeUnlocked(x1: Int, y1: Int, x2: Int, y2: Int, durationMs: Int): ShadowDisplayActionResult {
         val current = status().getOrNull() ?: return invalid("Unable to read shadow display")
         if (!current.running) return invalid("Shadow display is not running")
         val values = listOf(
@@ -105,20 +130,20 @@ class ShadowDisplayController(
         return privilegeRouter.swipeShadowDisplay(values[0]!!, values[1]!!, values[2]!!, values[3]!!, duration).toActionResult()
     }
 
-    suspend fun typeText(text: String): ShadowDisplayActionResult {
+    private suspend fun typeTextUnlocked(text: String): ShadowDisplayActionResult {
         val current = status().getOrNull() ?: return invalid("Unable to read shadow display")
         if (!current.running) return invalid("Shadow display is not running")
         val safe = ShadowDisplayPolicy.text(text) ?: return invalid("Text is too long or contains unsupported control data")
         return privilegeRouter.typeTextOnShadowDisplay(safe).toActionResult()
     }
 
-    suspend fun paste(): ShadowDisplayActionResult {
+    private suspend fun pasteUnlocked(): ShadowDisplayActionResult {
         val current = status().getOrNull() ?: return invalid("Unable to read shadow display")
         if (!current.running) return invalid("Shadow display is not running")
         return privilegeRouter.pasteShadowDisplay().toActionResult()
     }
 
-    suspend fun capturePreview(): Result<ByteArray> {
+    private suspend fun capturePreviewUnlocked(): Result<ByteArray> {
         val current = status().getOrNull()
         if (current?.running != true) return Result.failure(IllegalStateException("Shadow display is not running"))
         val result = privilegeRouter.captureShadowDisplayPreview()
@@ -138,6 +163,7 @@ class ShadowDisplayController(
     }
 
     private companion object {
+        val sharedGate = ShadowSessionGate()
         const val FEATURE = "shadow-display"
     }
 }

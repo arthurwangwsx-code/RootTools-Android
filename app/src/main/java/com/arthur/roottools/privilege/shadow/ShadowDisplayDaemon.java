@@ -16,6 +16,7 @@ import android.os.HandlerThread;
 import android.os.Looper;
 import android.os.Process;
 import android.view.Surface;
+import com.arthur.roottools.core.shadow.ShadowFrameBuffer;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -35,6 +36,7 @@ import java.nio.ByteBuffer;
  */
 public final class ShadowDisplayDaemon {
     private static final File STATE_DIR = new File("/data/local/tmp/roottools-shadow");
+    private static final String SESSION_ID = java.util.UUID.randomUUID().toString();
     private static final File STATUS_FILE = new File(STATE_DIR, "status.properties");
     private static final File STOP_REQUEST = new File(STATE_DIR, "stop.request");
     private static final File CAPTURE_REQUEST = new File(STATE_DIR, "capture.request");
@@ -258,7 +260,7 @@ public final class ShadowDisplayDaemon {
 
     private static void writePreview(Image image, int width, int height) throws IOException {
         Image.Plane plane = image.getPlanes()[0];
-        ByteBuffer buffer = plane.getBuffer();
+        ByteBuffer buffer = ShadowFrameBuffer.readableView(plane.getBuffer());
         int pixelStride = plane.getPixelStride();
         int rowStride = plane.getRowStride();
         int rowPadding = rowStride - pixelStride * width;
@@ -304,6 +306,7 @@ public final class ShadowDisplayDaemon {
             writer.write("width=" + width + "\n");
             writer.write("height=" + height + "\n");
             writer.write("densityDpi=" + densityDpi + "\n");
+            writer.write("sessionId=" + SESSION_ID + "\n");
             writer.write("startedAtMs=" + startedAtMs + "\n");
             writer.write("error=" + sanitize(error) + "\n");
             writer.flush();

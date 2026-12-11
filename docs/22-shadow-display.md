@@ -15,7 +15,7 @@
 - 查看 Display ID、分辨率、DPI、运行状态与后端；
 - 在影子屏启动指定 package；
 - 向影子屏注入 tap / swipe / text；
-- Unicode 文本由 Automation 层临时写入系统剪贴板并向影子屏发送 `KEYCODE_PASTE`；ASCII 继续使用 display-scoped `input text`；
+- Unicode 文本由 Automation 层临时写入系统剪贴板并向影子屏发送 `KEYCODE_PASTE`；非空ASCII与Unicode共用受控粘贴事务，空文本保持原键盘路径；
 - 按需抓取缩略预览；
 - 所有入口使用 typed Controller，不暴露任意 shell；
 - start / stop / launch 写入 Root Action Audit；
@@ -159,3 +159,16 @@ Termux MCP Relay 继续使用 bearer + scoped RootTools client，不因为新增
 - 后续是否把 daemon 生命周期迁到 dedicated Sui UserService；
 - 后续是否给 AI Runtime 增加内部 Binder/Automation typed API；
 - 不同 OEM 对 `OWN_FOCUS` / system decorations 的兼容矩阵需要逐步补齐。
+
+## 13. Samsung Android14 当前复验（2026-12-11）
+
+SM-S908E 真机已同签名安装修复版，修复静态Image重复读取的buffer位置消耗，以及快速ASCII输入丢字；App/Agent共用原typed文本粘贴路径。实际完成主屏OFF/Doze/AOD期间的截图、完整文本回读、点击、62秒重复静态截图，以及停止后的进程/副屏退出和亮屏恢复。没有改内核或SELinux。USB充电短测不等于拔线、功耗、长稳或小米Android16验收。
+
+原失败、USB文件访问提示干扰及能力中心Magisk管理器探测提示均保留，详见[本轮三星验收与恢复说明](validation/2026-12-11-samsung-shadow-display.md)。本次不修改上面的旧小米验收边界。
+
+
+## 14. Agent 接入版本合同（2026-12-11）
+
+App/Automation共用全局Controller操作锁与每daemon随机sessionId；SHADOW_STATUS声明shadowBridgeVersion1、supportsExpectedSession=true。expected_session_id在Controller锁内派发前核验。Device MCP新增可选影子屏Provider复用此路，不改旧主屏ui.*语义，不以截图产生语义节点或自动重试输入。剪贴板事务串行且读受限先拒绝，取消和外部用户复制分别保留；App与Agent后台输入资格、安装、断线和长稳仍待新APK实测。
+
+最新本地工程/范围与任务见[Agent集成](../ispec/changes/roottools-shadow-agent-20261211/README.md)。历史三星62秒验收不能代替新增协议APK的实机验收。

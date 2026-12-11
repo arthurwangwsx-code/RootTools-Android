@@ -25,11 +25,34 @@
     <string name="root_tailscale_health_needs_login">Login required</string>
     <string name="root_tailscale_health_ready">Locally ready</string>
     <string name="root_tailscale_health_degraded">Needs repair</string>
+    <string name="root_tailscale_health_root_required">Waiting for Root</string>
+    <string name="root_tailscale_unknown">Unknown until Root is authorized</string>
     <string name="root_tailscale_mode_missing">Not installed</string>
     <string name="root_tailscale_mode_stopped">Stopped</string>
     <string name="root_tailscale_mode_userspace">Userspace / authentication</string>
     <string name="root_tailscale_mode_userspace_serve">Userspace · ADB/MCP relay</string>
     <string name="root_tailscale_mode_kernel" translatable="false">Root TUN · tailscale0</string>
+    <string name="root_tailscale_control_title">Root Tailscale controls</string>
+    <string name="root_tailscale_control_desc">Current runtime and boot persistence are separate controls.</string>
+    <string name="root_tailscale_control_runtime">Root private network</string>
+    <string name="root_tailscale_control_runtime_desc">Starts or stops the managed tailscaled runtime. Authentication state is preserved when stopped.</string>
+    <string name="root_tailscale_control_runtime_degraded_desc">tailscaled is running, but local health checks are not ready. Open diagnostics or Repair before relying on the path.</string>
+    <string name="root_tailscale_control_connected">CONNECTED</string>
+    <string name="root_tailscale_control_degraded">RUNNING · ISSUE</string>
+    <string name="root_tailscale_control_stopped">STOPPED</string>
+    <string name="root_tailscale_control_root_required">ROOT REQUIRED</string>
+    <string name="root_tailscale_control_unknown">UNKNOWN</string>
+    <string name="root_tailscale_control_process">Background process</string>
+    <string name="root_tailscale_control_process_running">Running</string>
+    <string name="root_tailscale_control_process_stopped">Stopped</string>
+    <string name="root_tailscale_control_connectivity">Tailnet health</string>
+    <string name="root_tailscale_control_connectivity_online">Online</string>
+    <string name="root_tailscale_control_connectivity_offline">Not connected</string>
+    <string name="root_tailscale_control_connectivity_idle">Not running</string>
+    <string name="root_tailscale_control_boot_source">Boot source</string>
+    <string name="root_tailscale_control_boot_source_legacy">Legacy service.d</string>
+    <string name="root_tailscale_control_boot_source_roottools">RootTools managed</string>
+    <string name="root_tailscale_control_boot_source_none">Off</string>
 
     <string name="root_tailscale_serve_section">Management relay</string>
     <string name="root_tailscale_serve_section_desc">Preferred low-risk mode for remote ADB and MCP. It uses no Android VPN slot and writes no kernel route.</string>
@@ -81,6 +104,7 @@
     <string name="root_tailscale_boot_section_desc">Explicit opt-in only. No infinite retry loop is installed.</string>
     <string name="root_tailscale_boot_title">Restore Root Tailscale after boot</string>
     <string name="root_tailscale_boot_body">Installs one RootTools-owned Magisk service.d script for the currently verified mode. It uses bounded waits and never stops another VPN app.</string>
+    <string name="root_tailscale_boot_legacy_body">An older service.d script is present. Automatic boot changes are blocked until its exact contents and recovery copy are reviewed; RootTools will not delete or migrate it.</string>
     <string name="root_tailscale_boot_confirm_title">Enable boot restore?</string>
     <string name="root_tailscale_boot_confirm_body">This writes /data/adb/service.d/99-roottools-tailscale.sh. The script is removable from this same switch and does not modify other Magisk service scripts.</string>
     <string name="root_tailscale_boot_disable_confirm_title">Disable boot restore?</string>
@@ -102,6 +126,7 @@
     <string name="root_tailscale_diag_serve_mcp">Serve MCP relay</string>
     <string name="root_tailscale_diag_vpn_active">Android VPN active</string>
     <string name="root_tailscale_diag_boot">Boot restore</string>
+    <string name="root_tailscale_diag_legacy_boot">Legacy boot restore</string>
 
     <string name="root_tailscale_result_no_root">Root is unavailable, so Root Tailscale cannot change Linux networking.</string>
     <string name="root_tailscale_result_runtime_missing">Install the verified Root Tailscale runtime first.</string>
@@ -112,6 +137,8 @@
     <string name="root_tailscale_result_auth_complete">This root node is already authenticated.</string>
     <string name="root_tailscale_result_serve_enabled">The userspace ADB relay passed local checks without Android VpnService or a kernel route. External reachability is still unverified.</string>
     <string name="root_tailscale_result_serve_failed">The userspace management relay did not pass backend, listener, and Serve read-back checks.</string>
+    <string name="root_tailscale_result_background_started">The Root Tailscale background service is running. Connectivity is reported separately and may still require login or repair.</string>
+    <string name="root_tailscale_result_background_start_failed">The Root Tailscale background service did not start successfully.</string>
     <string name="root_tailscale_result_enabled">Root Tailscale is enabled and tailscale0 passed local read-back checks. External reachability is still unverified.</string>
     <string name="root_tailscale_result_enable_failed">Root Tailscale did not pass enable verification. The saved authentication state was kept.</string>
     <string name="root_tailscale_result_disabled">Root Tailscale was disabled. Authentication state was preserved.</string>

@@ -89,6 +89,7 @@ fun RootTailscaleRoute(
         onInstall = viewModel::installRuntime,
         onAuthenticate = viewModel::beginAuthentication,
         onEnableUserspaceServe = viewModel::enableUserspaceServe,
+        onStartBackground = viewModel::startBackgroundService,
         onEnable = viewModel::enableRootOverlay,
         onDisable = viewModel::disableRootOverlay,
         onRepair = viewModel::repair,
@@ -106,6 +107,7 @@ private fun RootTailscaleScreen(
     onInstall: () -> Unit,
     onAuthenticate: () -> Unit,
     onEnableUserspaceServe: () -> Unit,
+    onStartBackground: () -> Unit,
     onEnable: () -> Unit,
     onDisable: () -> Unit,
     onRepair: () -> Unit,
@@ -159,6 +161,16 @@ private fun RootTailscaleScreen(
             }
 
             item { RootTailscaleOverviewCard(state) }
+            item {
+                RootTailscaleControlCard(
+                    state = state,
+                    busy = busy,
+                    onRuntimeToggle = { enabled ->
+                        if (enabled) onStartBackground() else disableConfirmation = true
+                    },
+                    onBootToggle = { bootConfirmation = it },
+                )
+            }
 
             item {
                 RootToolsSectionHeader(
@@ -270,39 +282,6 @@ private fun RootTailscaleScreen(
                             stringResource(
                                 if (state.snapshot.runtimeInstalled) R.string.root_tailscale_runtime_update else R.string.root_tailscale_runtime_install,
                             ),
-                        )
-                    }
-                }
-            }
-
-            item {
-                RootToolsSectionHeader(
-                    title = stringResource(R.string.root_tailscale_boot_section),
-                    subtitle = stringResource(R.string.root_tailscale_boot_section_desc),
-                )
-            }
-            item {
-                Card(
-                    shape = RoundedCornerShape(RootToolsRadius.card),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(RootToolsSpacing.md),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.root_tailscale_boot_title), fontWeight = FontWeight.SemiBold)
-                            Text(
-                                stringResource(R.string.root_tailscale_boot_body),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Switch(
-                            checked = state.snapshot.bootEnabled,
-                            onCheckedChange = { bootConfirmation = it },
-                            enabled = !busy && state.snapshot.rootAvailable &&
-                                (state.snapshot.bootEnabled || state.decision.canEnableBoot),
                         )
                     }
                 }
@@ -422,11 +401,150 @@ private fun RootTailscaleScreen(
 }
 
 @Composable
+private fun RootTailscaleControlCard(
+    state: RootTailscaleUiState,
+    busy: Boolean,
+    onRuntimeToggle: (Boolean) -> Unit,
+    onBootToggle: (Boolean) -> Unit,
+) {
+    val runtimeTone = when {
+        !state.snapshot.rootAvailable -> RootToolsStatusTone.Warning
+        state.snapshot.managementReady -> RootToolsStatusTone.Success
+        state.snapshot.daemonRunning -> RootToolsStatusTone.Warning
+        else -> RootToolsStatusTone.Neutral
+    }
+    val runtimeLabel = when {
+        !state.snapshot.rootAvailable -> R.string.root_tailscale_control_root_required
+        state.snapshot.managementReady -> R.string.root_tailscale_control_connected
+        state.snapshot.daemonRunning -> R.string.root_tailscale_control_degraded
+        else -> R.string.root_tailscale_control_stopped
+    }
+    Card(
+        shape = RoundedCornerShape(RootToolsRadius.card),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(RootToolsSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(RootToolsSpacing.md),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(
+                        stringResource(R.string.root_tailscale_control_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        stringResource(R.string.root_tailscale_control_desc),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                RootToolsStatusChip(stringResource(runtimeLabel), runtimeTone)
+            }
+            KeyValueRow(
+                stringResource(R.string.root_tailscale_control_process),
+                stringResource(
+                    if (!state.snapshot.rootAvailable) {
+                        R.string.root_tailscale_unknown
+                    } else if (state.snapshot.daemonRunning) {
+                        R.string.root_tailscale_control_process_running
+                    } else {
+                        R.string.root_tailscale_control_process_stopped
+                    },
+                ),
+            )
+            KeyValueRow(
+                stringResource(R.string.root_tailscale_control_connectivity),
+                stringResource(
+                    when {
+                        !state.snapshot.rootAvailable -> R.string.root_tailscale_unknown
+                        state.snapshot.backendOnline -> R.string.root_tailscale_control_connectivity_online
+                        state.snapshot.daemonRunning -> R.string.root_tailscale_control_connectivity_offline
+                        else -> R.string.root_tailscale_control_connectivity_idle
+                    },
+                ),
+            )
+            KeyValueRow(
+                stringResource(R.string.root_tailscale_control_boot_source),
+                stringResource(
+                    when {
+                        !state.snapshot.rootAvailable -> R.string.root_tailscale_unknown
+                        state.snapshot.legacyBootEnabled -> R.string.root_tailscale_control_boot_source_legacy
+                        state.snapshot.managedBootEnabled -> R.string.root_tailscale_control_boot_source_roottools
+                        else -> R.string.root_tailscale_control_boot_source_none
+                    },
+                ),
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.root_tailscale_control_runtime), fontWeight = FontWeight.SemiBold)
+                    Text(
+                        stringResource(
+                            if (state.snapshot.daemonRunning && !state.snapshot.managementReady) {
+                                R.string.root_tailscale_control_runtime_degraded_desc
+                            } else {
+                                R.string.root_tailscale_control_runtime_desc
+                            },
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (state.snapshot.rootAvailable) {
+                    Switch(
+                        checked = state.snapshot.daemonRunning,
+                        onCheckedChange = onRuntimeToggle,
+                        enabled = !busy && state.snapshot.runtimeInstalled,
+                    )
+                } else {
+                    RootToolsStatusChip(
+                        stringResource(R.string.root_tailscale_control_unknown),
+                        RootToolsStatusTone.Warning,
+                    )
+                }
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.root_tailscale_boot_title), fontWeight = FontWeight.SemiBold)
+                    Text(
+                        stringResource(
+                            if (state.snapshot.legacyBootEnabled) {
+                                R.string.root_tailscale_boot_legacy_body
+                            } else {
+                                R.string.root_tailscale_boot_body
+                            },
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (state.snapshot.rootAvailable) {
+                    Switch(
+                        checked = state.snapshot.bootEnabled,
+                        onCheckedChange = onBootToggle,
+                        enabled = !busy && (state.snapshot.bootEnabled || state.decision.canEnableBoot),
+                    )
+                } else {
+                    RootToolsStatusChip(
+                        stringResource(R.string.root_tailscale_control_unknown),
+                        RootToolsStatusTone.Warning,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun RootTailscaleOverviewCard(state: RootTailscaleUiState) {
-    val tone = when (state.decision.health) {
+    val tone = when {
+        !state.snapshot.rootAvailable -> RootToolsStatusTone.Warning
+        else -> when (state.decision.health) {
         RootTailscaleHealth.READY -> RootToolsStatusTone.Success
         RootTailscaleHealth.NEEDS_LOGIN, RootTailscaleHealth.DEGRADED -> RootToolsStatusTone.Warning
         RootTailscaleHealth.RUNTIME_MISSING, RootTailscaleHealth.STOPPED -> RootToolsStatusTone.Neutral
+        }
     }
     Card(
         shape = RoundedCornerShape(RootToolsRadius.dialog),
@@ -444,14 +562,35 @@ private fun RootTailscaleOverviewCard(state: RootTailscaleUiState) {
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                 )
-                RootToolsStatusChip(label = stringResource(healthRes(state.decision.health)), tone = tone)
+                RootToolsStatusChip(
+                    label = stringResource(
+                        if (state.snapshot.rootAvailable) healthRes(state.decision.health)
+                        else R.string.root_tailscale_health_root_required,
+                    ),
+                    tone = tone,
+                )
             }
-            KeyValueRow(stringResource(R.string.root_tailscale_mode_label), stringResource(modeRes(state.snapshot.mode)))
+            KeyValueRow(
+                stringResource(R.string.root_tailscale_mode_label),
+                stringResource(
+                    if (state.snapshot.rootAvailable) modeRes(state.snapshot.mode)
+                    else R.string.root_tailscale_unknown,
+                ),
+            )
             KeyValueRow(stringResource(R.string.root_tailscale_ip_label), state.snapshot.tailnetIpv4 ?: stringResource(R.string.common_dash))
-            KeyValueRow(stringResource(R.string.root_tailscale_runtime_label), state.snapshot.runtimeVersion ?: stringResource(R.string.root_tailscale_not_installed))
+            KeyValueRow(
+                stringResource(R.string.root_tailscale_runtime_label),
+                if (state.snapshot.rootAvailable) {
+                    state.snapshot.runtimeVersion ?: stringResource(R.string.root_tailscale_not_installed)
+                } else {
+                    stringResource(R.string.root_tailscale_unknown)
+                },
+            )
             KeyValueRow(
                 stringResource(R.string.root_tailscale_vpn_owner_label),
-                state.snapshot.androidVpnOwner ?: stringResource(
+                if (!state.snapshot.rootAvailable) {
+                    stringResource(R.string.root_tailscale_unknown)
+                } else state.snapshot.androidVpnOwner ?: stringResource(
                     if (state.snapshot.androidVpnActive) {
                         R.string.root_tailscale_vpn_owner_unavailable
                     } else {
@@ -520,6 +659,9 @@ private fun DiagnosticsCard(state: RootTailscaleUiState) {
             KeyValueRow(stringResource(R.string.root_tailscale_diag_serve_mcp), yesNo(state.snapshot.serveMcpReady))
             KeyValueRow(stringResource(R.string.root_tailscale_diag_vpn_active), yesNo(state.snapshot.androidVpnActive))
             KeyValueRow(stringResource(R.string.root_tailscale_diag_boot), yesNo(state.snapshot.bootEnabled))
+            if (state.snapshot.legacyBootEnabled) {
+                KeyValueRow(stringResource(R.string.root_tailscale_diag_legacy_boot), yesNo(true))
+            }
         }
     }
 }
@@ -586,6 +728,8 @@ private fun actionMessageRes(code: RootTailscaleActionCode): Int = when (code) {
     RootTailscaleActionCode.AUTH_ALREADY_COMPLETE -> R.string.root_tailscale_result_auth_complete
     RootTailscaleActionCode.USERSPACE_SERVE_ENABLED -> R.string.root_tailscale_result_serve_enabled
     RootTailscaleActionCode.USERSPACE_SERVE_FAILED -> R.string.root_tailscale_result_serve_failed
+    RootTailscaleActionCode.BACKGROUND_STARTED -> R.string.root_tailscale_result_background_started
+    RootTailscaleActionCode.BACKGROUND_START_FAILED -> R.string.root_tailscale_result_background_start_failed
     RootTailscaleActionCode.ENABLED -> R.string.root_tailscale_result_enabled
     RootTailscaleActionCode.ENABLE_FAILED -> R.string.root_tailscale_result_enable_failed
     RootTailscaleActionCode.DISABLED -> R.string.root_tailscale_result_disabled

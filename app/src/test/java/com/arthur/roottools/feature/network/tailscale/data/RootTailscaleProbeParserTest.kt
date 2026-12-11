@@ -27,6 +27,8 @@ class RootTailscaleProbeParserTest {
                 SERVE_ADB=0
                 SERVE_MCP=0
                 BOOT_ENABLED=1
+                ROOTTOOLS_BOOT_ENABLED=0
+                LEGACY_BOOT_ENABLED=1
                 ADB_5555=1
                 MCP_8765=0
                 VPN_ACTIVE=1
@@ -47,6 +49,8 @@ class RootTailscaleProbeParserTest {
         assertTrue(snapshot.androidVpnActive)
         assertTrue(snapshot.hasSavedIdentity)
         assertTrue(snapshot.bootEnabled)
+        assertFalse(snapshot.managedBootEnabled)
+        assertTrue(snapshot.legacyBootEnabled)
         assertTrue(snapshot.adb5555Listening)
         assertTrue(snapshot.hiddifyVpnActive)
         assertEquals(1234L, snapshot.collectedAtMs)

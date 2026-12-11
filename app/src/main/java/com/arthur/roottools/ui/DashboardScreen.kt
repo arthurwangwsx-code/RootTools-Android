@@ -92,9 +92,9 @@ import com.arthur.roottools.core.ui.action.openPackage
 import com.arthur.roottools.core.ui.action.shareDiagnosticFile
 import com.arthur.roottools.core.ui.action.shareText
 import com.arthur.roottools.core.ui.chart.RootToolsTemperatureSparkline
-import com.arthur.roottools.app.navigation.ToolCapability
 import com.arthur.roottools.app.navigation.ToolDefinition
 import com.arthur.roottools.app.navigation.ToolId
+import com.arthur.roottools.app.navigation.ToolCapabilityResolver
 import com.arthur.roottools.app.navigation.ToolRegistry
 import com.arthur.roottools.app.navigation.ToolboxCard
 import com.arthur.roottools.app.navigation.ToolboxRoute
@@ -110,6 +110,7 @@ import com.arthur.roottools.feature.dashboard.presentation.rangeText
 import com.arthur.roottools.feature.dashboard.presentation.thermalStageLabel
 import com.arthur.roottools.feature.dashboard.ui.DailyHealthHistoryCard
 import com.arthur.roottools.feature.dashboard.ui.HealthDashboardScreen
+import com.arthur.roottools.feature.capability.CapabilityCenterRoute
 import com.arthur.roottools.feature.dashboard.ui.SamplingIntervalCard
 import com.arthur.roottools.feature.diagnostics.ui.LagForensicsCard
 import com.arthur.roottools.feature.companions.CompanionSuiteRoute
@@ -136,7 +137,6 @@ import com.arthur.roottools.model.StorageStatus
 import com.arthur.roottools.model.SystemActionId
 import com.arthur.roottools.model.ThermalStage
 import com.arthur.roottools.model.VectorModuleInfo
-import com.arthur.roottools.root.RootAuthorizationStatus
 import com.arthur.roottools.core.ui.component.RootToolsErrorCard as ErrorCard
 import com.arthur.roottools.core.ui.component.RootToolsDetailHeader as DetailHeader
 import com.arthur.roottools.core.ui.component.RootToolsKeyValueRow as SummaryRow
@@ -238,12 +238,10 @@ fun DashboardRoute(
         ToolboxRoute.ROOT_TAILSCALE -> RootTailscaleRoute(
             onBack = { route = ToolboxRoute.HOME },
         )
-        ToolboxRoute.PERMISSIONS -> PermissionScreen(
-            state = state,
+        ToolboxRoute.PERMISSIONS -> CapabilityCenterRoute(
             onBack = { route = ToolboxRoute.HOME },
-            onRefresh = viewModel::refresh,
-            onRequestRoot = viewModel::requestRoot,
-            onRequestShizuku = viewModel::requestShizukuPermission,
+            onOpenTailscale = { route = ToolboxRoute.ROOT_TAILSCALE },
+            onCapabilitiesChanged = viewModel::refresh,
         )
         ToolboxRoute.STARTUP -> StartupScreen(
             state = state,
@@ -425,7 +423,7 @@ private fun buildToolboxCard(
 ): ToolboxCard {
     val snapshot = state.snapshot
     val health = state.health
-    val missingCapabilities = definition.requiredCapabilities.filterNot { capabilityAvailable(it, state) }
+    val missingCapabilities = ToolCapabilityResolver.missing(definition, state)
     val status = when (definition.id) {
         ToolId.DASHBOARD -> (
             if (health.rootAvailable) "CPU %.0f%% · Mem %.1f GB".format(health.cpuUsagePercent, health.memory.availableKb / 1_048_576f)
@@ -2024,131 +2022,6 @@ internal fun BatteryThermalScreen(
 }
 
 @Composable
-internal fun PermissionScreen(
-    state: DashboardUiState,
-    onBack: () -> Unit,
-    onRefresh: () -> Unit,
-    onRequestRoot: () -> Unit,
-    onRequestShizuku: () -> Unit,
-) {
-    val rootRequesting = state.rootAuthorization.status == RootAuthorizationStatus.REQUESTING
-    Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(18.dp, 14.dp, 18.dp, 34.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            item { DetailHeader("权限中心", "首次启动会主动触发所需授权", onBack, state.loading, onRefresh) }
-            item {
-                PermissionItem(
-                    title = stringResource(R.string.common_root),
-                    description = when {
-                        state.snapshot.rootAvailable -> stringResource(R.string.root_auth_granted)
-                        rootRequesting -> stringResource(R.string.root_auth_requesting_detail)
-                        state.rootAuthorization.status == RootAuthorizationStatus.DENIED_OR_TIMEOUT -> stringResource(R.string.root_auth_not_authorized_detail)
-                        else -> stringResource(R.string.root_auth_not_authorized_detail)
-                    },
-                    granted = state.snapshot.rootAvailable,
-                    action = if (!state.snapshot.rootAvailable && !rootRequesting) stringResource(R.string.root_auth_retry) else null,
-                    onAction = onRequestRoot,
-                )
-            }
-            item {
-                PermissionItem(
-                    title = "Shizuku / Sui",
-                    description = when {
-                        state.shizuku.ready -> "${state.shizuku.backend.displayName} · UID ${state.shizuku.uid} · Binder Ready"
-                        state.shizuku.binderAlive -> "Binder 已连接，需要授权 Root Tools"
-                        state.shizuku.managerInstalled || state.shizuku.suiAvailable -> "已安装但服务当前未连接"
-                        else -> "未检测到 Shizuku / Sui；不影响 RootShell 功能"
-                    },
-                    granted = state.shizuku.ready,
-                    action = if (state.shizuku.binderAlive && !state.shizuku.permissionGranted) "申请授权" else null,
-                    onAction = onRequestShizuku,
-                )
-            }
-            item {
-                PermissionItem(
-                    title = "通知权限",
-                    description = "Auto / Performance 模式的低频温控守护需要前台通知",
-                    granted = state.notificationsGranted,
-                    action = null,
-                    onAction = {},
-                )
-            }
-            item {
-                Surface(
-                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                    shape = RoundedCornerShape(20.dp),
-                ) {
-                    Text(
-                        "Root Tools 会自动发起权限申请，但 Magisk Root、Android 通知权限等系统授权必须由你在系统弹窗中确认，应用不会绕过系统确认流程。",
-                        modifier = Modifier.padding(16.dp),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            item { SectionLabel("工具可用性", "根据 ToolRegistry 的 Capability 自动计算") }
-            itemsIndexed(ToolRegistry.tools) { _, definition ->
-                val missing = definition.requiredCapabilities.filterNot { capabilityAvailable(it, state) }
-                Card(
-                    shape = RoundedCornerShape(18.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
-                ) {
-                    Row(Modifier.fillMaxWidth().padding(13.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Surface(
-                            modifier = Modifier.size(38.dp),
-                            color = definition.accent.copy(alpha = 0.12f),
-                            shape = RoundedCornerShape(12.dp),
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(definition.icon, contentDescription = null, tint = definition.accent)
-                            }
-                        }
-                        Spacer(Modifier.width(11.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(definition.titleRes), fontWeight = FontWeight.SemiBold)
-                            Text(
-                                if (definition.requiredCapabilities.isEmpty()) {
-                                    "无需额外能力"
-                                } else {
-                                    definition.requiredCapabilities.joinToString(" · ") { it.name }
-                                },
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Surface(
-                            color = (if (missing.isEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error).copy(alpha = 0.10f),
-                            shape = RoundedCornerShape(50),
-                        ) {
-                            Text(
-                                if (missing.isEmpty()) "READY" else "缺 ${missing.joinToString { it.name }}",
-                                Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (missing.isEmpty()) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error,
-                                fontWeight = FontWeight.Bold,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-internal fun capabilityAvailable(capability: ToolCapability, state: DashboardUiState): Boolean = when (capability) {
-    ToolCapability.ROOT -> state.snapshot.rootAvailable
-    ToolCapability.NOTIFICATION -> state.notificationsGranted
-    ToolCapability.MAGISK -> state.modules.magiskModules.isNotEmpty()
-    ToolCapability.VECTOR -> state.modules.vectorActive
-    ToolCapability.NETWORK -> true // Network diagnostics can open offline and explain missing links.
-    ToolCapability.SHIZUKU -> state.shizuku.ready
-    ToolCapability.PACKAGE_CONTROL -> state.snapshot.rootAvailable || state.shizuku.ready
-}
-
-@Composable
 internal fun ComponentManagerScreen(
     state: DashboardUiState,
     onBack: () -> Unit,
@@ -2637,48 +2510,6 @@ internal fun ShizukuSuiScreen(
             }
             state.actionMessage?.let { item { Text(it, color = MaterialTheme.colorScheme.onSurfaceVariant) } }
             state.error?.let { item { ErrorCard(it) } }
-        }
-    }
-}
-
-@Composable
-private fun PermissionItem(
-    title: String,
-    description: String,
-    granted: Boolean,
-    action: String?,
-    onAction: () -> Unit,
-) {
-    Card(shape = RoundedCornerShape(22.dp), colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        Row(Modifier.padding(17.dp), verticalAlignment = Alignment.CenterVertically) {
-            Surface(
-                modifier = Modifier.size(44.dp),
-                shape = RoundedCornerShape(14.dp),
-                color = (if (granted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary).copy(alpha = 0.12f),
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        if (granted) Icons.Rounded.CheckCircle else Icons.Rounded.Security,
-                        null,
-                        tint = if (granted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary,
-                    )
-                }
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-            if (action != null) {
-                OutlinedButton(onClick = onAction) { Text(action) }
-            } else {
-                Text(
-                    if (granted) "已授权" else "待确认",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = if (granted) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.tertiary,
-                    fontWeight = FontWeight.Bold,
-                )
-            }
         }
     }
 }

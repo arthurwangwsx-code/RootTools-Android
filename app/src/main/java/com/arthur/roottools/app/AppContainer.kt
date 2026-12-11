@@ -21,6 +21,7 @@ import com.arthur.roottools.data.RootActionAuditStore
 import com.arthur.roottools.data.StartupRepository
 import com.arthur.roottools.data.StorageRepository
 import com.arthur.roottools.feature.adgovernance.data.AdGovernanceRepository
+import com.arthur.roottools.feature.capability.model.CapabilityRuntimeSignals
 import com.arthur.roottools.feature.agent.AgentSessionManager
 import com.arthur.roottools.feature.agent.data.AgentSessionStore
 import com.arthur.roottools.feature.network.tailscale.RootTailscaleAuditSink
@@ -184,6 +185,16 @@ internal class AppContainer(private val application: Application) {
                     rollbackHint = record.rollbackHint,
                 )
             },
+        )
+    }
+
+    suspend fun readCapabilityRuntimeSignals(rootAvailable: Boolean): CapabilityRuntimeSignals {
+        if (!rootAvailable) return CapabilityRuntimeSignals()
+        val tailscale = rootTailscaleRepository.read()
+        return CapabilityRuntimeSignals(
+            tailscaleRuntimeInstalled = tailscale.runtimeInstalled,
+            tailscaleBootEnabled = tailscale.bootEnabled,
+            tailscaleLegacyBootEnabled = tailscale.legacyBootEnabled,
         )
     }
     val adGovernanceRepository by lazy { AdGovernanceRepository(shell) }

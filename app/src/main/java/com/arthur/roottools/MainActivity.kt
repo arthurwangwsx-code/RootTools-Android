@@ -1,20 +1,15 @@
 package com.arthur.roottools
 
-import android.Manifest
-import android.content.pm.PackageManager
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.core.content.ContextCompat
 import com.arthur.roottools.app.navigation.RootToolsAppShell
 import com.arthur.roottools.ui.DashboardViewModel
 import com.arthur.roottools.ui.theme.RootToolsTheme
@@ -23,17 +18,10 @@ class MainActivity : ComponentActivity() {
     private val dashboardViewModel: DashboardViewModel by viewModels()
     private var requestedScreen by mutableStateOf<String?>(null)
     private var requestedScreenVersion by mutableLongStateOf(0L)
-    private val notificationPermissionLauncher = registerForActivityResult(
-        ActivityResultContracts.RequestPermission(),
-    ) {
-        dashboardViewModel.bootstrap()
-    }
-
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         consumeExternalScreen(intent)
         enableEdgeToEdge()
-        requestNotificationPermissionIfNeeded()
         setContent {
             RootToolsTheme {
                 key(requestedScreenVersion) {
@@ -58,22 +46,20 @@ class MainActivity : ComponentActivity() {
         dashboardViewModel.setAppForeground(true)
     }
 
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        com.arthur.roottools.policy.ShadowDisplayTextInput.hasFocusedWindow = hasFocus
+    }
+
     override fun onStop() {
+        com.arthur.roottools.policy.ShadowDisplayTextInput.hasFocusedWindow = false
         dashboardViewModel.setAppForeground(false)
         super.onStop()
     }
 
     override fun onPostResume() {
         super.onPostResume()
-        if (!needsNotificationPermission()) {
-            dashboardViewModel.bootstrap()
-        }
-    }
-
-    private fun requestNotificationPermissionIfNeeded() {
-        if (needsNotificationPermission()) {
-            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
+        dashboardViewModel.bootstrap()
     }
 
     private fun consumeExternalScreen(intent: android.content.Intent?) {
@@ -81,10 +67,6 @@ class MainActivity : ComponentActivity() {
         requestedScreen = screen
         requestedScreenVersion += 1L
     }
-
-    private fun needsNotificationPermission(): Boolean =
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
 
     companion object {
         const val EXTRA_OPEN_SCREEN = "open_screen"

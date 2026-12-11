@@ -121,6 +121,25 @@ class RootTailscaleController(
         )
     }
 
+    suspend fun startBackgroundService(): RootTailscaleActionResult {
+        val before = repository.read()
+        if (!before.rootAvailable) return result(false, RootTailscaleActionCode.NO_ROOT, before)
+        if (!before.runtimeInstalled) return result(false, RootTailscaleActionCode.RUNTIME_MISSING, before)
+
+        val shellResult = shell.execute(RootTailscaleCommands.startBackgroundService(hostname), timeoutSeconds = 45)
+        val after = repository.read()
+        val success = shellResult.success && after.daemonRunning && after.socketReady
+        return auditedResult(
+            success = success,
+            code = if (success) RootTailscaleActionCode.BACKGROUND_STARTED else RootTailscaleActionCode.BACKGROUND_START_FAILED,
+            before = before,
+            after = after,
+            action = "start_background_service",
+            detail = shellResult.output.takeLast(1200),
+            rollbackHint = "Stop the Root Tailscale background service; authentication state is preserved",
+        )
+    }
+
     suspend fun disableRootOverlay(): RootTailscaleActionResult {
         val before = repository.read()
         if (!before.rootAvailable) return result(false, RootTailscaleActionCode.NO_ROOT, before)

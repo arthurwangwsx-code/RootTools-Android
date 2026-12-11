@@ -40,7 +40,9 @@ object ShadowDisplayPolicy {
 
     fun textStrategy(value: String): ShadowDisplayTextStrategy? {
         val safe = text(value) ?: return null
-        return if (safe.all { it.code in 0x20..0x7E }) {
+        // Burst key injection can lose characters when an OEM search field
+        // updates focus/results after the first event. Paste nonempty text once.
+        return if (safe.isEmpty()) {
             ShadowDisplayTextStrategy.KEY_EVENTS
         } else {
             ShadowDisplayTextStrategy.CLIPBOARD_PASTE
@@ -96,6 +98,7 @@ object ShadowDisplayStatusParser {
             processAlive = processAlive,
             displayActive = displayActive,
             startedAtMs = values["startedAtMs"]?.toLongOrNull()?.takeIf { it > 0 },
+            sessionId = values["sessionId"]?.takeIf(ShadowSessionGate::validSessionId),
             error = values["error"]?.takeIf { it.isNotBlank() },
         )
     }

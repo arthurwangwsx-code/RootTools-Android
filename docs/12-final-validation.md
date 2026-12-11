@@ -47,6 +47,11 @@ adb -s 100.64.0.10:5555 install -r \
 - 通知权限只申请一次
 - Root 由前台 Activity 触发 Magisk 授权
 - 授权完成后首页显示 `ROOT`
+- 若 Magisk 启用了 SuList / Root 白名单，RootTools 必须先位于 SuList；否则普通 App
+  进程会在 Magisk 授权弹窗之前直接得到 `Cannot run program "su": error=13, Permission denied`。
+  权限中心必须把这种情况和普通“尚未授权”区分展示，不得通过改写 Magisk policy 绕过授权弹窗。
+- 若 `su` 返回 `Cannot connect to daemon: Connection refused`，先确认 `magiskd`
+  是否存在。权限中心必须将其识别为 Magisk daemon 不可用，而不是误报为用户拒绝授权。
 - 同一 App 进程连续刷新 Dashboard、进入 Performance/Startup/Diagnostics/Modules，以及 CPU policy 低频后台采样时，
   不得留下 `su` / `timeout` / payload orphan；Magisk 授权必须保持稳定，不得重复弹出授权确认
 - CPU Policy Service 只在 Root 成功后启动
@@ -166,58 +171,9 @@ adb shell su -c 'ss -ltn'
 - ADB 5555 listen 正确
 - Ping 只在用户点击时运行 3 次
 
-## 11. Storage / Battery
+### Root Tailscale legacy boot preservation
 
-- Storage 与 `df -k` / `/proc/pressure/io` 对照
-- Battery / Thermal 与 `dumpsys battery` / `dumpsys thermalservice` 对照
-- Battery Protection 开关与 `settings get global protect_battery` 一致
-
-## 12. Actions / Automation
-
-- 常用动作允许收藏，但仍要求确认
-- Automation Receiver 只接受 explicit component：
-
-```text
-com.arthur.roottools/.automation.ActionRouterReceiver
-```
-
-- 错误 token / 隐式广播 / 未知 command 不执行
-- Diagnostic report 可生成并通过 FileProvider 分享
-- 当前版本没有 reboot / recovery / bootloader 可执行入口
-
-## 13. Quick Tile
-
-将以下两个 Tile 添加到 Samsung Quick Settings：
-
-- CPU 档位
-- Root ADB
-
-确认标题、状态和点击反馈正确。
-
-## Done
-
-只有以上全部通过，`docs/09-delivery-ledger.md` 最后一项才可以勾选。
-
-## 14. Product Navigation / Home UX — Xiaomi 14（2026-08-24）
-
-- 5 个一级 Tab：`首页 / 应用 / 设备 / 诊断 / 系统` 全部可达；
-- 1200×2670 竖屏底栏标签完整，无可见裁切；
-- Apps / Device / Diagnostics / System Landing Page 第一屏通过截图验收；
-- Multiple back stacks：App Control -> Device/Performance -> Apps 后恢复 App Control；
-- `open_screen=adb` 与 `open_screen=integrity` typed external entry 通过；
-- Integrity Back 返回 Diagnostics Landing；
-- Loading Verdict 不再用空采样误报内存压力；
-- 稳定态 Home Verdict 为“设备状态稳定”；
-- 3 次冷启动：1361 / 1522 / 1407 ms，中位数 1407 ms；
-- App 退后台 5 秒后抽样 CPU 0.0%；
-- 未发现 RootTools 残留 `tr` / `timeout` 子进程；
-- ADB 5555 / Tailscale 管理链路在安装与视觉验证后仍可达。
-
-详细截图与验证记录：`docs/validation/navigation-2026-08-24.md`。
-
-## 15. Agent Session Presence — Samsung SM-S908E
-
-通用后台 Agent 可见性必须先在 Samsung / Generic Android 跑通，再把 Xiaomi Focus / HyperIsland 作为 OEM adapter 叠加。
+旧版脚本存在时，开关在任何写入前返回审查所需错误；不再凭若干文本标记删除或迁移。执行位决定诊断中的active状态，禁用文件不算启用。已增加合成旧脚本附带用户步骤、managed脚本字节保持的真实本机shell负例。自动迁移保持BLOCKED，未修改真实手机启动脚本。
 
 ### Notification fallback
 

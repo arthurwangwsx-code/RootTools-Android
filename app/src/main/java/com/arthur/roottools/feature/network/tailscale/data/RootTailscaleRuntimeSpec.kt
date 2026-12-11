@@ -8,6 +8,7 @@ object RootTailscaleRuntimeSpec {
     const val BASE_DIR = "/data/adb/tailscale"
     const val IDENTITY_MARKER = "$BASE_DIR/state/authenticated.marker"
     const val BOOT_SCRIPT = "/data/adb/service.d/99-roottools-tailscale.sh"
+    const val LEGACY_BOOT_SCRIPT = "/data/adb/service.d/99-tailscale-root.sh"
     const val OFFICIAL_PACKAGE = "com.tailscale.ipn"
     const val HIDDIFY_PACKAGE = "app.hiddify.com"
 }

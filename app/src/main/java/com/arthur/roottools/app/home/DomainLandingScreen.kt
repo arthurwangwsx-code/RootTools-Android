@@ -42,6 +42,7 @@ import com.arthur.roottools.app.navigation.RootToolsTab
 import com.arthur.roottools.app.navigation.ToolDefinition
 import com.arthur.roottools.app.navigation.ToolId
 import com.arthur.roottools.app.navigation.ToolRegistry
+import com.arthur.roottools.app.navigation.ToolCapabilityResolver
 import com.arthur.roottools.core.presentation.labelRes
 import com.arthur.roottools.core.ui.component.RootToolsSectionHeader
 import com.arthur.roottools.core.ui.component.RootToolsStatusChip
@@ -52,7 +53,6 @@ import com.arthur.roottools.feature.home.presentation.HomeHealthInput
 import com.arthur.roottools.feature.home.presentation.HomeHealthPolicy
 import com.arthur.roottools.root.RootAuthorizationStatus
 import com.arthur.roottools.ui.DashboardUiState
-import com.arthur.roottools.ui.capabilityAvailable
 
 @Composable
 internal fun DomainLandingScreen(
@@ -214,7 +214,7 @@ private fun DomainToolRow(
     state: DashboardUiState,
     onClick: () -> Unit,
 ) {
-    val missing = definition.requiredCapabilities.filterNot { capabilityAvailable(it, state) }
+    val missing = ToolCapabilityResolver.missing(definition, state)
     val title = stringResource(definition.titleRes)
     Card(
         modifier = Modifier.fillMaxWidth().clickable(onClick = onClick),

@@ -23,6 +23,7 @@ class RootToolsNavigationPolicyTest {
         assertEquals(RootToolsTab.DEVICE, RootToolsNavigationPolicy.destinationFor(ToolId.ROOT_TAILSCALE).tab)
         assertEquals(RootToolsTab.DIAGNOSTICS, RootToolsNavigationPolicy.destinationFor(ToolId.INTEGRITY).tab)
         assertEquals(RootToolsTab.SYSTEM, RootToolsNavigationPolicy.destinationFor(ToolId.MODULES).tab)
+        assertEquals(RootToolsTab.SYSTEM, RootToolsNavigationPolicy.destinationFor(ToolId.PERMISSIONS).tab)
         assertEquals(RootToolsTab.SYSTEM, RootToolsNavigationPolicy.destinationFor(ToolId.ASSISTANT).tab)
         assertEquals(RootToolsTab.SYSTEM, RootToolsNavigationPolicy.destinationFor(ToolId.COMPANION_SUITE).tab)
     }
@@ -36,6 +37,7 @@ class RootToolsNavigationPolicyTest {
         assertEquals(RootToolsDestination.SHADOW_DISPLAY, RootToolsNavigationPolicy.externalScreen("shadow-display"))
         assertEquals(RootToolsDestination.ASSISTANT, RootToolsNavigationPolicy.externalScreen("default-assistant"))
         assertEquals(RootToolsDestination.COMPANION_SUITE, RootToolsNavigationPolicy.externalScreen("companions"))
+        assertEquals(RootToolsDestination.PERMISSIONS, RootToolsNavigationPolicy.externalScreen("capability-center"))
         assertNull(RootToolsNavigationPolicy.externalScreen("unknown"))
     }
 

@@ -70,7 +70,19 @@ class RootTailscaleRepository(
             else
               echo ROUTE_READY=0
             fi
-            if [ -x ${RootTailscaleRuntimeSpec.BOOT_SCRIPT} ]; then echo BOOT_ENABLED=1; else echo BOOT_ENABLED=0; fi
+            legacy_boot=0
+            LEGACY_BOOT=${RootTailscaleRuntimeSpec.LEGACY_BOOT_SCRIPT}
+            if [ -f "${'$'}LEGACY_BOOT" ] && [ ! -L "${'$'}LEGACY_BOOT" ] && [ -x "${'$'}LEGACY_BOOT" ] &&
+               grep -Fq 'BASE=/data/adb/tailscale' "${'$'}LEGACY_BOOT" &&
+               grep -Fq 'SOCK=${'$'}RUN/tailscaled.sock' "${'$'}LEGACY_BOOT" &&
+               grep -Fq 'nohup "${'$'}BIN/tailscaled"' "${'$'}LEGACY_BOOT" &&
+               grep -Fq -- '--tun=tailscale0' "${'$'}LEGACY_BOOT" &&
+               grep -Fq 'root Tailscale boot service finished' "${'$'}LEGACY_BOOT"; then
+              legacy_boot=1
+            fi
+            echo "LEGACY_BOOT_ENABLED=${'$'}legacy_boot"
+            if [ -x ${RootTailscaleRuntimeSpec.BOOT_SCRIPT} ]; then echo ROOTTOOLS_BOOT_ENABLED=1; else echo ROOTTOOLS_BOOT_ENABLED=0; fi
+            if [ -x ${RootTailscaleRuntimeSpec.BOOT_SCRIPT} ] || [ "${'$'}legacy_boot" = 1 ]; then echo BOOT_ENABLED=1; else echo BOOT_ENABLED=0; fi
             if ss -ltnp 2>/dev/null | grep 'adbd' | awk '{print ${'$'}4}' | grep -Eq '(^|:|\])5555${'$'}'; then echo ADB_5555=1; else echo ADB_5555=0; fi
             if ss -ltnp 2>/dev/null | awk '{print ${'$'}4}' | grep -Eq '(^|:|\])8765${'$'}'; then echo MCP_8765=1; else echo MCP_8765=0; fi
             if pm path ${RootTailscaleRuntimeSpec.OFFICIAL_PACKAGE} >/dev/null 2>&1; then echo OFFICIAL_APP_INSTALLED=1; else echo OFFICIAL_APP_INSTALLED=0; fi

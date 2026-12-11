@@ -1,0 +1,9 @@
+# Design
+
+All UI/Automation shadow Controller mutation and capture routes share one coroutine Mutex. Every daemon creates a fresh UUID; status publishes it and the typed bridge advertises shadowBridgeVersion1/supportsExpectedSession=true. Optional expected_session_id is validated inside the shared gate immediately before dispatch. Null retains existing local/legacy behavior; new Device MCP operations require an explicit supported bridge and expected session, with no main-display fallback. Per-operation serialization is not a durable multi-Agent task lease.
+
+Clipboard paste uses one process-wide transaction, unique clip marker and conditional best-effort restore; cancellation propagates. Read exceptions and ambiguous background-null results refuse before publish, and the whole transaction returns a typed failure. Android has no clipboard compare-and-set, so external simultaneous clipboard writes are not guaranteed atomic. Source does not change AppOps or privacy controls. Actual background text qualification must be measured on this Samsung.
+
+Root authorization completion explicitly refreshes the shared dashboard. Official/Alpha manager discovery uses one package directory; manager presence does not grant Root. Tailscale background timeout covers its internal waits. Unknown legacy boot paths block before writes and remain intact. Owned daemon stop rechecks boot/PID/startTicks/exe/fixed socket, uses TERM only, and blocks on unknown identity or unconfirmed stop; it never treats an updated deleted executable as stopped.
+
+The optional Device MCP shadow Provider delegates existing SHADOW_* semantics; coordinates are full virtual-display pixels, previews have their own dimensions. JPEG/coordinate output is not ui.find/accessibility semantics. Unknown dispatched outcomes are not retried.

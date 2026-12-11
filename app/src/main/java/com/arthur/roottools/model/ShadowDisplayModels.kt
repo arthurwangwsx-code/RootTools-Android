@@ -21,6 +21,7 @@ data class ShadowDisplayStatus(
     val processAlive: Boolean = false,
     val displayActive: Boolean = false,
     val startedAtMs: Long? = null,
+    val sessionId: String? = null,
     val error: String? = null,
 ) {
     val running: Boolean

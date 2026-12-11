@@ -27,7 +27,7 @@ enum class RootToolsDestination(
     AGENT_SESSION("device/agent-session", RootToolsTab.DEVICE, ToolId.AGENT_SESSION),
     ADB("device/adb", RootToolsTab.DEVICE, ToolId.ROOT_ADB),
     ROOT_TAILSCALE("device/root-tailscale", RootToolsTab.DEVICE, ToolId.ROOT_TAILSCALE),
-    PERMISSIONS("apps/permissions", RootToolsTab.APPS, ToolId.PERMISSIONS),
+    PERMISSIONS("system/capabilities", RootToolsTab.SYSTEM, ToolId.PERMISSIONS),
     STARTUP("apps/startup", RootToolsTab.APPS, ToolId.STARTUP),
     APP_CONTROL("apps/control", RootToolsTab.APPS, ToolId.APPS),
     AD_GOVERNANCE("apps/ad-governance", RootToolsTab.APPS, ToolId.AD_GOVERNANCE),
@@ -66,6 +66,7 @@ object RootToolsNavigationPolicy {
     fun externalScreen(screen: String?): RootToolsDestination? = when (screen?.trim()?.lowercase()) {
         "adb" -> RootToolsDestination.ADB
         "tailscale", "root-tailscale" -> RootToolsDestination.ROOT_TAILSCALE
+        "capabilities", "capability-center", "permissions" -> RootToolsDestination.PERMISSIONS
         "integrity" -> RootToolsDestination.INTEGRITY
         "shadow", "shadow-display" -> RootToolsDestination.SHADOW_DISPLAY
         "agent", "agent-session" -> RootToolsDestination.AGENT_SESSION

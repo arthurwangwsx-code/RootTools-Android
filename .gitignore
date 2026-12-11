@@ -17,3 +17,7 @@ signing.properties
 # Local reference projects used for research only. These repositories are
 # intentionally not part of RootTools source control.
 /references/
+
+# Local iSpec bootstrap assets may contain unrelated service templates.
+/ispec/assets/
+/ispec/config.json

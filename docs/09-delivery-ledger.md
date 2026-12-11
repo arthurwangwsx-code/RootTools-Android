@@ -2,15 +2,21 @@
 
 ## 当前状态
 
-更新日期：2026-08-22
+更新日期：2026-09-18
 
 ### 已完成
 
 - [x] 单 app 工程初始化
 - [x] Compose 深色工具箱视觉
 - [x] 卡片式首页
-- [x] 权限中心
-- [x] 自动通知权限申请
+- [x] Capability Center：Root/SU、Magisk、Shizuku/Sui、通知、悬浮窗、Root Tailscale Runtime/Boot 统一状态与修复入口
+- [x] 通知权限改为 just-in-time：冷启动不再自动弹窗，由能力中心/相关 Feature 解释后申请
+- [x] Root 授权改为显式能力申请：bootstrap 不再自动触发新的 Magisk Root prompt
+- [x] 2026-09-18 Xiaomi 14：Capability Center 最终签名 APK 覆盖安装；冷启动无自动 Root/通知申请，Root/Magisk/Shizuku/通知/悬浮窗/Tailscale Runtime/Boot 状态只读验收通过
+- [x] 2026-09-18 Xiaomi 14：Root Tailscale 顶部收敛为“Root 私网 / 开机恢复”两个独立开关；Root 不可用时显示“等待 Root / 状态未知”，不再误报 Runtime 未安装或 Boot 已关闭
+- [x] 2026-09-19 Xiaomi 14：Root Tailscale 后台服务生命周期真机验证，旧 PID 12550 可停止、socket 消失，随后按新逻辑 PID 3083 重启、socket 恢复；legacy boot script SHA-256 前后不变
+- [x] Root Tailscale 主控新增后台进程 / Tailnet 健康 / 开机自启来源；启动后台服务不再要求 Tailnet 已登录，联网健康单独表达
+- [ ] Xiaomi 14：当前 App mount namespace 仍看不到 su，Root Tailscale enable/disable/boot 写操作最终验收等待 Root runtime 兼容问题单独修复
 - [x] 前台触发 Magisk Root 授权
 - [x] 性能控制详情页
 - [x] Auto / Cool / Performance
@@ -429,3 +435,7 @@ app/build/outputs/apk/release/app-release-unsigned.apk
 - [ ] Samsung 通用矩阵完成后再进入 Xiaomi Focus Notification / HyperIsland adapter
 
 Samsung 记录：`docs/validation/agent-session-samsung-2026-08-25.md`。
+
+## 2026-12-11 reviewed WIP and shadow Agent owner contract
+
+All existing capability/Tailscale/Samsung source WIP was reviewed with defects repaired, local full build/test/lint/coverage passed. Explicit session fencing and shared clipboard/operation serialization added. Generated service templates and raw device evidence remain private. New APK/MCP/long-term physical acceptance remains NOT RUN at this commit; see ispec/changes/roottools-shadow-agent-20261211.

@@ -33,6 +33,8 @@ object RootTailscaleProbeParser {
             serveAdbReady = values.bool("SERVE_ADB"),
             serveMcpReady = values.bool("SERVE_MCP"),
             bootEnabled = values.bool("BOOT_ENABLED"),
+            managedBootEnabled = values.bool("ROOTTOOLS_BOOT_ENABLED"),
+            legacyBootEnabled = values.bool("LEGACY_BOOT_ENABLED"),
             adb5555Listening = values.bool("ADB_5555"),
             mcp8765Listening = values.bool("MCP_8765"),
             androidVpnActive = values.bool("VPN_ACTIVE"),

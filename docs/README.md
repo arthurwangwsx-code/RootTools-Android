@@ -37,6 +37,7 @@
 | [25-agent-session-presence.md](./25-agent-session-presence.md) | Agent Session Presence：统一任务状态、持续通知、悬浮窗、详情页、Shadow Preview 与 OEM 顶部状态适配边界 |
 | [28-root-tailscale-coexistence.md](./28-root-tailscale-coexistence.md) | Root Tailscale：与 Hiddify 共存的 Root overlay、认证、路由和恢复模型 |
 | [29-github-release.md](./29-github-release.md) | Android GitHub 仓库、固定签名、tag 驱动的 APK Release 流程 |
+| [30-capability-center.md](./30-capability-center.md) | Capability Center：Root/SU、Magisk、Shizuku、Android 权限与受管 Runtime 的统一状态/引导模型 |
 | [adr/0004-consolidate-roottools-projects.md](./adr/0004-consolidate-roottools-projects.md) | RootTools 相关工程、功能与 Git 历史的归一化收口决策 |
 | [companion/nfc-tools/architecture.md](./companion/nfc-tools/architecture.md) | NFC Tools companion：Reader/HCE、OEM Provider、Root 只读诊断与数据边界 |
 | [companion/nfc-tools/technical-solution.md](./companion/nfc-tools/technical-solution.md) | NFC / eSE / HCE 技术方案与安全边界 |
@@ -44,6 +45,9 @@
 | [network-inspection/README.md](./network-inspection/README.md) | Network Inspection：Root 抓包、协议/Flow、TLS 明文、CA 与审计边界 |
 | [validation/2026-08-29-consolidation.md](./validation/2026-08-29-consolidation.md) | 工程收口：Git 历史、统一构建、APK 产物与真机签名边界证据 |
 | [validation/2026-08-30-root-tailscale-coexistence.md](./validation/2026-08-30-root-tailscale-coexistence.md) | Redmi 上 Root Tailscale userspace Serve / root TUN 与 Android VPN 共存、回滚和发布门证据 |
+| [validation/2026-09-18-capability-center-xiaomi14.md](./validation/2026-09-18-capability-center-xiaomi14.md) | Xiaomi 14 Capability Center、just-in-time 权限、Root Tailscale 双开关与 Root-unavailable 状态语义验收 |
+
+跨工程参考：[Linux Host 集成职责与设计入口](31-linux-host-integration-reference.md)。
 
 ## 工程原则
 

@@ -211,7 +211,7 @@ module-center:
   MAGISK
 ```
 
-这样权限中心可以自动计算“当前有哪些卡片不可用”。
+这样 Capability Center 可以自动计算“当前有哪些卡片不可用”。
 
 ### 2026-08-19 实施拆解（Milestone I）
 
@@ -308,7 +308,23 @@ swapUsed
 
 ---
 
-## 7. 权限中心
+## 7. Capability Center
+
+原权限中心已升级为独立的 **Capability Center**。当前实现与扩展协议见
+[30-capability-center.md](./30-capability-center.md)。
+
+它不再把所有依赖都建模为 Android permission，而是区分：
+
+~~~text
+Android runtime permission
+Android Special Access
+Privileged backend
+Root runtime
+Managed service/runtime
+~~~
+
+冷启动不再自动申请通知权限，也不在 bootstrap 阶段主动触发新的 Root 请求。敏感能力由用户进入
+Capability Center 或相关 Feature 后显式启用；Android / Magisk 必须用户确认的流程永不绕过。
 
 Capability 建议定义：
 

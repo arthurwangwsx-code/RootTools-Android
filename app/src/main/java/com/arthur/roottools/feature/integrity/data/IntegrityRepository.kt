@@ -540,8 +540,8 @@ class IntegrityRepository(
         )
 
         val PACKAGE_TAXONOMY = linkedMapOf(
-            "com.topjohnwu.magisk" to EnvironmentPackageCategory.ROOT_RUNTIME,
-            "io.github.vvb2060.magisk" to EnvironmentPackageCategory.ROOT_RUNTIME,
+            *com.arthur.roottools.core.root.MagiskManagerPackages.supported
+                .map { it to EnvironmentPackageCategory.ROOT_RUNTIME }.toTypedArray(),
             "me.weishu.kernelsu" to EnvironmentPackageCategory.ROOT_RUNTIME,
             "com.rifsxd.ksunext" to EnvironmentPackageCategory.ROOT_RUNTIME,
             "me.bmax.apatch" to EnvironmentPackageCategory.ROOT_RUNTIME,

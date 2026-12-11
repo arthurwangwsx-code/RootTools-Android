@@ -149,6 +149,7 @@ class RootTailscalePolicyTest {
         )
 
         assertEquals(RootTailscaleHealth.DEGRADED, decision.health)
+        assertTrue(decision.canEnableBoot)
         assertFalse(decision.canStopOfficialApp)
         assertFalse(decision.coexistenceReady)
     }

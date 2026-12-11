@@ -32,6 +32,7 @@ enum class RootTailscaleUiAction {
     INSTALL,
     AUTHENTICATE,
     ENABLE_USERSPACE_SERVE,
+    START_BACKGROUND,
     ENABLE,
     DISABLE,
     REPAIR,
@@ -64,6 +65,8 @@ class RootTailscaleViewModel(application: Application) : AndroidViewModel(applic
     fun beginAuthentication() = runAction(RootTailscaleUiAction.AUTHENTICATE, controller::beginAuthentication)
 
     fun enableUserspaceServe() = runAction(RootTailscaleUiAction.ENABLE_USERSPACE_SERVE, controller::enableUserspaceServe)
+
+    fun startBackgroundService() = runAction(RootTailscaleUiAction.START_BACKGROUND, controller::startBackgroundService)
 
     fun enableRootOverlay() = runAction(RootTailscaleUiAction.ENABLE, controller::enableRootOverlay)
 

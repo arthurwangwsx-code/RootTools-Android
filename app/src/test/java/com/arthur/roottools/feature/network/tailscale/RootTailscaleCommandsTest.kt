@@ -2,6 +2,7 @@ package com.arthur.roottools.feature.network.tailscale
 
 import com.arthur.roottools.feature.network.tailscale.model.RootTailscaleMode
 import com.arthur.roottools.feature.network.tailscale.data.RootTailscaleRuntimeSpec
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -13,6 +14,7 @@ class RootTailscaleCommandsTest {
             RootTailscaleCommands.beginAuthentication("roottools-redmi"),
             RootTailscaleCommands.enableUserspaceServe("roottools-redmi"),
             RootTailscaleCommands.enableKernel("roottools-redmi"),
+            RootTailscaleCommands.startBackgroundService("roottools-redmi"),
             RootTailscaleCommands.disable(),
             RootTailscaleCommands.enableBoot(RootTailscaleMode.USERSPACE_SERVE, "roottools-redmi"),
             RootTailscaleCommands.enableBoot(RootTailscaleMode.KERNEL_TUN, "roottools-redmi"),
@@ -34,6 +36,7 @@ class RootTailscaleCommandsTest {
             RootTailscaleCommands.beginAuthentication("roottools-redmi"),
             RootTailscaleCommands.enableUserspaceServe("roottools-redmi"),
             RootTailscaleCommands.enableKernel("roottools-redmi"),
+            RootTailscaleCommands.startBackgroundService("roottools-redmi"),
             RootTailscaleCommands.enableBoot(RootTailscaleMode.USERSPACE_SERVE, "roottools-redmi"),
             RootTailscaleCommands.enableBoot(RootTailscaleMode.KERNEL_TUN, "roottools-redmi"),
         )
@@ -94,6 +97,19 @@ class RootTailscaleCommandsTest {
     }
 
     @Test
+    fun backgroundServiceStartControlsLifecycleWithoutRequiringTailnetHealth() {
+        val command = RootTailscaleCommands.startBackgroundService("roottools-redmi")
+
+        assertTrue(command.contains("--tun=tailscale0"))
+        assertTrue(command.contains("BACKGROUND_RUNNING=1"))
+        assertTrue(command.contains("waitForSocket").not())
+        assertFalse(command.contains("waitForBackend"))
+        assertFalse(command.contains("HTTPS_PROXY"))
+        assertFalse(command.contains("HTTP_PROXY"))
+        assertFalse(command.contains("am force-stop"))
+    }
+
+    @Test
     fun bootRestorePreservesOfficialVpnForBothModes() {
         val userspace = RootTailscaleCommands.enableBoot(RootTailscaleMode.USERSPACE_SERVE, "roottools-redmi")
         val kernel = RootTailscaleCommands.enableBoot(RootTailscaleMode.KERNEL_TUN, "roottools-redmi")
@@ -113,7 +129,22 @@ class RootTailscaleCommandsTest {
         assertTrue(command.contains("BOOT_NEW=\"${'$'}BOOT_SCRIPT.new\""))
         assertTrue(command.contains("\"${'$'}SHELL_BIN\" -n \"${'$'}BOOT_NEW\""))
         assertTrue(command.contains("mv -f \"${'$'}BOOT_NEW\" \"${'$'}BOOT_SCRIPT\""))
+        assertTrue(command.contains(RootTailscaleRuntimeSpec.LEGACY_BOOT_SCRIPT))
+        assertTrue(command.contains("LEGACY_BOOT_REVIEW_REQUIRED"))
+        assertTrue(command.indexOf("exit 57") < command.indexOf("mkdir -p"))
         assertFalse(command.contains("cat > ${RootTailscaleRuntimeSpec.BOOT_SCRIPT}"))
+    }
+
+    @Test
+    fun bootDisableRefusesUnreviewedLegacyScriptBeforeAnyRemoval() {
+        val command = RootTailscaleCommands.disableBoot()
+
+        assertTrue(command.contains(RootTailscaleRuntimeSpec.BOOT_SCRIPT))
+        assertTrue(command.contains(RootTailscaleRuntimeSpec.LEGACY_BOOT_SCRIPT))
+        assertTrue(command.contains("LEGACY_BOOT_REVIEW_REQUIRED"))
+        assertTrue(command.indexOf("exit 57") < command.indexOf("rm -f"))
+        assertFalse(command.contains("rm -f \"${'$'}LEGACY_BOOT\""))
+        assertFalse(command.contains("rm -rf"))
     }
 
     @Test
@@ -147,5 +178,22 @@ class RootTailscaleCommandsTest {
         assertTrue(command.contains("--set-mark 1099"))
         assertFalse(command.contains("kill ${'$'}(cat"))
         assertFalse(command.contains("rm -rf"))
+    }
+
+    @Test
+    fun legacyScriptWithExtraUserStepsIsPreservedWithoutTouchingManagedBoot() {
+        val dir = java.nio.file.Files.createTempDirectory("roottools-legacy-test").toFile()
+        try {
+            val legacy = java.io.File(dir, "legacy.sh").apply { writeText("BASE=/data/adb/tailscale\n# user-specific startup steps\n") }
+            val managed = java.io.File(dir, "managed.sh").apply { writeText("original-managed") }
+            val command = RootTailscaleCommands.disableBoot()
+                .replace(RootTailscaleRuntimeSpec.LEGACY_BOOT_SCRIPT, legacy.absolutePath)
+                .replace(RootTailscaleRuntimeSpec.BOOT_SCRIPT, managed.absolutePath)
+            val result = ProcessBuilder("/bin/sh", "-c", command).redirectErrorStream(true).start()
+            assertTrue(result.waitFor(5, java.util.concurrent.TimeUnit.SECONDS))
+            assertEquals(57, result.exitValue())
+            assertTrue(legacy.readText().contains("user-specific startup"))
+            assertEquals("original-managed", managed.readText())
+        } finally { dir.deleteRecursively() }
     }
 }

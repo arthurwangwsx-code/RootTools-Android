@@ -124,6 +124,23 @@ internal object RootTailscaleCommands {
         echo ROUTE_READY=1
     """.trimIndent()
 
+    fun startBackgroundService(hostname: String): String = """
+        ${runtimeVariables()}
+        ${secureRuntimeDirectories()}
+        if [ -S "${'$'}SOCK" ]; then
+          "${'$'}TS" --socket="${'$'}SOCK" serve --tcp=5555 off >/dev/null 2>&1 || true
+          "${'$'}TS" --socket="${'$'}SOCK" serve --tcp=8765 off >/dev/null 2>&1 || true
+        fi
+        ${stopManagedDaemon()}
+        ${cleanupLegacyRoutes()}
+        rm -f "${'$'}SOCK"
+        nohup "${'$'}TSD" --tun=tailscale0 --state="${'$'}STATE/tailscaled.state" --statedir="${'$'}STATE" --socket="${'$'}SOCK" > "${'$'}RUN/kernel.log" 2>&1 </dev/null &
+        echo ${'$'}! > "${'$'}RUN/tailscaled.pid"
+        ${waitForSocket(25, 34)}
+        "${'$'}TS" --socket="${'$'}SOCK" set --accept-dns=false --hostname=${shellQuote(hostname)} >/dev/null 2>&1 || true
+        echo BACKGROUND_RUNNING=1
+    """.trimIndent()
+
     fun disable(): String = """
         ${runtimeVariables()}
         if [ -S "${'$'}SOCK" ]; then
@@ -145,6 +162,7 @@ internal object RootTailscaleCommands {
         val script = bootScript(mode, hostname)
         return """
             set -e
+            ${requireNoLegacyBootScript()}
             BOOT_SCRIPT=${RootTailscaleRuntimeSpec.BOOT_SCRIPT}
             BOOT_NEW="${'$'}BOOT_SCRIPT.new"
             SHELL_BIN=/system/bin/sh
@@ -162,8 +180,10 @@ ROOTTOOLS_TAILSCALE_BOOT
         """.trimIndent()
     }
 
-    fun disableBoot(): String =
-        "rm -f ${RootTailscaleRuntimeSpec.BOOT_SCRIPT} ${RootTailscaleRuntimeSpec.BOOT_SCRIPT}.new"
+    fun disableBoot(): String = """
+        ${requireNoLegacyBootScript()}
+        rm -f ${RootTailscaleRuntimeSpec.BOOT_SCRIPT} ${RootTailscaleRuntimeSpec.BOOT_SCRIPT}.new
+    """.trimIndent()
 
     private fun bootScript(mode: RootTailscaleMode, hostname: String): String {
         val tun = if (mode == RootTailscaleMode.USERSPACE_SERVE) "userspace-networking" else "tailscale0"
@@ -263,22 +283,48 @@ ROOTTOOLS_TAILSCALE_BOOT
           fi
         done
         rm -f "${'$'}RUN/auth.pid" "${'$'}RUN/auth-watch.pid"
+        same_managed_daemon() {
+          verify_pid=${'$'}1
+          verify_start=${'$'}2
+          [ "${'$'}(cat /proc/sys/kernel/random/boot_id 2>/dev/null)" = "${'$'}current_boot" ] &&
+          [ "${'$'}(awk '{print ${'$'}22}' "/proc/${'$'}verify_pid/stat" 2>/dev/null)" = "${'$'}verify_start" ] &&
+          [ "${'$'}(readlink "/proc/${'$'}verify_pid/exe" 2>/dev/null)" = "${'$'}TSD" ] &&
+          tr '\0' '\n' < "/proc/${'$'}verify_pid/cmdline" 2>/dev/null | grep -Fxq -- "--socket=${'$'}SOCK"
+        }
         managed_pids=""
         for old_pid in ${'$'}(pidof tailscaled 2>/dev/null); do
-          if tr '\0' ' ' < "/proc/${'$'}old_pid/cmdline" 2>/dev/null | grep -Fq "${'$'}TSD"; then
-            managed_pids="${'$'}managed_pids ${'$'}old_pid"
-            kill "${'$'}old_pid" >/dev/null 2>&1 || true
+          case "${'$'}old_pid" in ''|*[!0-9]*) continue ;; esac
+          [ "${'$'}old_pid" -gt 1 ] || continue
+          old_start="${'$'}(awk '{print ${'$'}22}' "/proc/${'$'}old_pid/stat" 2>/dev/null)"
+          case "${'$'}old_start" in ''|*[!0-9]*) continue ;; esac
+          if tr '\0' '\n' < "/proc/${'$'}old_pid/cmdline" 2>/dev/null | grep -Fxq -- "--socket=${'$'}SOCK"; then
+            if ! same_managed_daemon "${'$'}old_pid" "${'$'}old_start"; then
+              echo MANAGED_DAEMON_IDENTITY_UNCONFIRMED >&2
+              exit 58
+            fi
+          fi
+          if same_managed_daemon "${'$'}old_pid" "${'$'}old_start"; then
+            managed_pids="${'$'}managed_pids ${'$'}old_pid:${'$'}old_start"
+            same_managed_daemon "${'$'}old_pid" "${'$'}old_start" && kill "${'$'}old_pid" >/dev/null 2>&1 || true
           fi
         done
         n=0
         while [ "${'$'}n" -lt 5 ]; do
           alive=0
-          for old_pid in ${'$'}managed_pids; do kill -0 "${'$'}old_pid" >/dev/null 2>&1 && alive=1; done
+          for old_identity in ${'$'}managed_pids; do
+            same_managed_daemon "${'$'}{old_identity%:*}" "${'$'}{old_identity#*:}" && alive=1 || true
+          done
           [ "${'$'}alive" = 0 ] && break
           sleep 1
           n=${'$'}((n+1))
         done
-        for old_pid in ${'$'}managed_pids; do kill -0 "${'$'}old_pid" >/dev/null 2>&1 && kill -9 "${'$'}old_pid" >/dev/null 2>&1 || true; done
+        for old_identity in ${'$'}managed_pids; do
+          if same_managed_daemon "${'$'}{old_identity%:*}" "${'$'}{old_identity#*:}"; then
+            echo MANAGED_DAEMON_STOP_UNCONFIRMED >&2
+            exit 58
+          fi
+        done
+
     """.trimIndent()
 
     private fun writePidReceipt(fileName: String): String = """
@@ -299,6 +345,14 @@ ROOTTOOLS_TAILSCALE_BOOT
         while ip rule del fwmark 1099 lookup 1099 >/dev/null 2>&1; do :; done
         ip route del table 1099 100.64.0.0/10 dev tailscale0 >/dev/null 2>&1 || true
         ip route del 100.64.0.0/10 dev tailscale0 >/dev/null 2>&1 || true
+    """.trimIndent()
+
+    private fun requireNoLegacyBootScript(): String = """
+        LEGACY_BOOT=${RootTailscaleRuntimeSpec.LEGACY_BOOT_SCRIPT}
+        if [ -e "${'$'}LEGACY_BOOT" ] || [ -L "${'$'}LEGACY_BOOT" ]; then
+          echo LEGACY_BOOT_REVIEW_REQUIRED >&2
+          exit 57
+        fi
     """.trimIndent()
 
     private fun waitForSocket(maxSeconds: Int, exitCode: Int): String = """

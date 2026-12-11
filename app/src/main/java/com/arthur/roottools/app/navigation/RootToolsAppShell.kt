@@ -39,6 +39,7 @@ import com.arthur.roottools.app.home.ProductHomeScreen
 import com.arthur.roottools.app.shadow.ShadowDisplayRoute
 import com.arthur.roottools.feature.dashboard.ui.HealthDashboardScreen
 import com.arthur.roottools.feature.companions.CompanionSuiteRoute
+import com.arthur.roottools.feature.capability.CapabilityCenterRoute
 import com.arthur.roottools.feature.developer.DeveloperRuntimeRoute
 import com.arthur.roottools.feature.home.presentation.HomeHealthInput
 import com.arthur.roottools.feature.home.presentation.HomeHealthPolicy
@@ -55,7 +56,6 @@ import com.arthur.roottools.ui.DashboardViewModel
 import com.arthur.roottools.ui.DiagnosticsScreen
 import com.arthur.roottools.ui.ModuleCenterScreen
 import com.arthur.roottools.ui.PermissionAppOpsScreen
-import com.arthur.roottools.ui.PermissionScreen
 import com.arthur.roottools.ui.ShizukuSuiScreen
 import com.arthur.roottools.ui.StartupScreen
 import com.arthur.roottools.ui.StorageDiagnosticsScreen
@@ -93,7 +93,6 @@ fun RootToolsAppShell(
         when (currentRoute) {
             RootToolsDestination.PERFORMANCE.route -> viewModel.loadPerformanceExplain()
             RootToolsDestination.ADB.route -> viewModel.loadAdb()
-            RootToolsDestination.PERMISSIONS.route -> viewModel.loadModules()
             RootToolsDestination.STARTUP.route -> viewModel.loadStartup()
             RootToolsDestination.APP_CONTROL.route -> viewModel.loadAppControl()
             RootToolsDestination.PROCESS_DIAGNOSTICS.route -> viewModel.loadDiagnostics()
@@ -143,7 +142,17 @@ private fun RootToolsNavHost(
     agentSession: AgentSessionState,
     viewModel: DashboardViewModel,
 ) {
-    val open: (RootToolsDestination) -> Unit = { navigateToDestination(navController, it) }
+    val open: (RootToolsDestination) -> Unit = { destination ->
+        val definition = destination.toolId?.let { toolId ->
+            ToolRegistry.tools.firstOrNull { it.id == toolId }
+        }
+        val missing = definition?.let { ToolCapabilityResolver.missing(it, state) }.orEmpty()
+        if (destination != RootToolsDestination.PERMISSIONS && missing.isNotEmpty()) {
+            navigateToDestination(navController, RootToolsDestination.PERMISSIONS)
+        } else {
+            navigateToDestination(navController, destination)
+        }
+    }
     val back: () -> Unit = { navController.popBackStack() }
 
     NavHost(
@@ -171,15 +180,6 @@ private fun RootToolsNavHost(
         ) {
             composable(RootToolsDestination.APPS.route) {
                 DomainLandingScreen(RootToolsTab.APPS, state, open)
-            }
-            composable(RootToolsDestination.PERMISSIONS.route) {
-                PermissionScreen(
-                    state = state,
-                    onBack = back,
-                    onRefresh = viewModel::refresh,
-                    onRequestRoot = viewModel::requestRoot,
-                    onRequestShizuku = viewModel::requestShizukuPermission,
-                )
             }
             composable(RootToolsDestination.STARTUP.route) {
                 StartupScreen(state, back, viewModel::loadStartup)
@@ -317,6 +317,13 @@ private fun RootToolsNavHost(
         ) {
             composable(RootToolsDestination.SYSTEM.route) {
                 DomainLandingScreen(RootToolsTab.SYSTEM, state, open)
+            }
+            composable(RootToolsDestination.PERMISSIONS.route) {
+                CapabilityCenterRoute(
+                    onBack = back,
+                    onOpenTailscale = { open(RootToolsDestination.ROOT_TAILSCALE) },
+                    onCapabilitiesChanged = viewModel::refresh,
+                )
             }
             composable(RootToolsDestination.MODULES.route) {
                 ModuleCenterScreen(

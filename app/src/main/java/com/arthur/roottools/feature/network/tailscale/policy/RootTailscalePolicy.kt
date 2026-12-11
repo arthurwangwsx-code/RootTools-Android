@@ -30,7 +30,8 @@ object RootTailscalePolicy {
             canEnableRootOverlay = snapshot.rootAvailable && snapshot.runtimeInstalled && authenticatedOrSaved && !snapshot.kernelReady,
             canDisableRootOverlay = snapshot.daemonRunning,
             canRepair = snapshot.rootAvailable && snapshot.runtimeInstalled && authenticatedOrSaved,
-            canEnableBoot = ready,
+            canEnableBoot = snapshot.rootAvailable && snapshot.runtimeInstalled && snapshot.daemonRunning &&
+                snapshot.mode in setOf(RootTailscaleMode.USERSPACE_SERVE, RootTailscaleMode.KERNEL_TUN),
             canStopOfficialApp = ready && snapshot.officialVpnActive,
             coexistenceReady = ready && snapshot.androidVpnActive && !snapshot.officialVpnActive,
         )

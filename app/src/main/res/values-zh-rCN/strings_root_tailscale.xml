@@ -25,11 +25,34 @@
     <string name="root_tailscale_health_needs_login">需要登录</string>
     <string name="root_tailscale_health_ready">本机检查就绪</string>
     <string name="root_tailscale_health_degraded">需要修复</string>
+    <string name="root_tailscale_health_root_required">等待 Root 授权</string>
+    <string name="root_tailscale_unknown">Root 授权后才能确认</string>
     <string name="root_tailscale_mode_missing">未安装</string>
     <string name="root_tailscale_mode_stopped">已停止</string>
     <string name="root_tailscale_mode_userspace">Userspace / 认证模式</string>
     <string name="root_tailscale_mode_userspace_serve">Userspace · ADB/MCP 转发</string>
     <string name="root_tailscale_mode_kernel" translatable="false">Root TUN · tailscale0</string>
+    <string name="root_tailscale_control_title">Root Tailscale 控制</string>
+    <string name="root_tailscale_control_desc">当前运行与开机恢复分开控制，避免一个开关同时改变两种状态。</string>
+    <string name="root_tailscale_control_runtime">Root 私网</string>
+    <string name="root_tailscale_control_runtime_desc">启动或停止受管 tailscaled；关闭当前运行不会清除认证状态。</string>
+    <string name="root_tailscale_control_runtime_degraded_desc">tailscaled 进程正在运行，但本机健康检查未就绪；依赖该链路前请先查看诊断或执行修复。</string>
+    <string name="root_tailscale_control_connected">已连接</string>
+    <string name="root_tailscale_control_degraded">运行中 · 异常</string>
+    <string name="root_tailscale_control_stopped">已停止</string>
+    <string name="root_tailscale_control_root_required">需要 Root</string>
+    <string name="root_tailscale_control_unknown">待确认</string>
+    <string name="root_tailscale_control_process">后台进程</string>
+    <string name="root_tailscale_control_process_running">运行中</string>
+    <string name="root_tailscale_control_process_stopped">已停止</string>
+    <string name="root_tailscale_control_connectivity">Tailnet 健康</string>
+    <string name="root_tailscale_control_connectivity_online">在线</string>
+    <string name="root_tailscale_control_connectivity_offline">未连接</string>
+    <string name="root_tailscale_control_connectivity_idle">未运行</string>
+    <string name="root_tailscale_control_boot_source">开机自启来源</string>
+    <string name="root_tailscale_control_boot_source_legacy">旧版 service.d</string>
+    <string name="root_tailscale_control_boot_source_roottools">RootTools 管理</string>
+    <string name="root_tailscale_control_boot_source_none">关闭</string>
 
     <string name="root_tailscale_serve_section">管理转发</string>
     <string name="root_tailscale_serve_section_desc">远程 ADB / MCP 的首选低风险模式：不占 Android VPN，也不写内核路由。</string>
@@ -81,6 +104,7 @@
     <string name="root_tailscale_boot_section_desc">默认关闭；开启后也不会安装无限重试循环。</string>
     <string name="root_tailscale_boot_title">开机恢复 Root Tailscale</string>
     <string name="root_tailscale_boot_body">只安装一个 RootTools 自有的 Magisk service.d 脚本，恢复当前已验证模式；有限等待，并且绝不停止其他 VPN App。</string>
+    <string name="root_tailscale_boot_legacy_body">检测到旧版 service.d 脚本。确认完整内容和恢复副本前，自动开机配置变更会被阻止；RootTools 不会删除或迁移该脚本。</string>
     <string name="root_tailscale_boot_confirm_title">启用开机恢复？</string>
     <string name="root_tailscale_boot_confirm_body">将写入 /data/adb/service.d/99-roottools-tailscale.sh；可通过同一开关完整删除，不修改其他 Magisk 启动脚本。</string>
     <string name="root_tailscale_boot_disable_confirm_title">关闭开机恢复？</string>
@@ -102,6 +126,7 @@
     <string name="root_tailscale_diag_serve_mcp">Serve MCP 转发</string>
     <string name="root_tailscale_diag_vpn_active">Android VPN 在线</string>
     <string name="root_tailscale_diag_boot">开机恢复</string>
+    <string name="root_tailscale_diag_legacy_boot">旧版开机恢复</string>
 
     <string name="root_tailscale_result_no_root">当前没有 Root，无法修改 Root Tailscale 的 Linux 网络状态。</string>
     <string name="root_tailscale_result_runtime_missing">请先安装已验证的 Root Tailscale Runtime。</string>
@@ -112,6 +137,8 @@
     <string name="root_tailscale_result_auth_complete">这个 Root 节点已经完成认证。</string>
     <string name="root_tailscale_result_serve_enabled">Userspace ADB 转发已通过本机检查，未占用 Android VpnService、未写内核路由；外部可达性仍未验证。</string>
     <string name="root_tailscale_result_serve_failed">Userspace 管理转发没有通过 Backend、监听端口与 Serve 回读检查。</string>
+    <string name="root_tailscale_result_background_started">Root Tailscale 后台服务已启动；联网健康单独判断，仍可能需要登录或修复。</string>
+    <string name="root_tailscale_result_background_start_failed">Root Tailscale 后台服务启动失败。</string>
     <string name="root_tailscale_result_enabled">Root Tailscale 已启用，tailscale0 与路由通过本机回读；外部可达性仍未验证。</string>
     <string name="root_tailscale_result_enable_failed">Root Tailscale 启用后未通过验证；已保留认证状态，便于继续修复。</string>
     <string name="root_tailscale_result_disabled">Root Tailscale 已关闭，认证状态仍保留。</string>

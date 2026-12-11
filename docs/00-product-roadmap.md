@@ -126,7 +126,7 @@ Root Tools
 | 设备看板 | AP 温度、CPU、内存、Thermal | 完整实时监控 |
 | 性能控制 | Auto/Cool/Performance + 热状态 | CPU 策略与频率详情 |
 | Root ADB / ADB Control Center | Root TCP / Native Wireless + 推荐 endpoint | ADB transport、连接数据、配对、启动恢复、安全诊断 |
-| 权限中心 | Root / 通知 / 必要权限 | 权限状态与申请 |
+| 能力中心 | Root/SU / Magisk / Shizuku / 通知 / 悬浮窗 / Runtime | 状态、申请、修复与降级路径 |
 
 ### P1：日常收益最高
 
@@ -256,7 +256,7 @@ Root Tools 本身必须满足：
 ### Milestone A — 工具箱骨架
 
 - [x] 卡片式首页
-- [x] 权限中心
+- [x] Capability Center：Root/SU、Magisk、Shizuku/Sui、通知、悬浮窗、Root Tailscale Runtime/Boot 统一建模
 - [x] 性能控制
 - [x] Root ADB
 - [x] Quick Settings Tile
@@ -320,7 +320,7 @@ Root Tools 本身必须满足：
 - [x] Shizuku API / provider 接入
 - [x] Binder lifecycle + permission + UID/mode detection
 - [x] Sui detection
-- [x] Shizuku / Sui 独立卡片与权限中心状态
+- [x] Shizuku / Sui 独立卡片与 Capability Center 状态
 - [x] Capability self-test（只读）
 - [x] Package / Activity / AppOps typed gateway
 - [x] `PackagePolicyController` 接入 Privilege Router

@@ -8,6 +8,7 @@ import com.arthur.roottools.R
 import com.arthur.roottools.app.rootToolsContainer
 import com.arthur.roottools.feature.shadow.ui.ShadowDisplayUiState
 import com.arthur.roottools.model.ShadowDisplayActionResult
+import com.arthur.roottools.policy.ShadowDisplayTextInput
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -120,7 +121,7 @@ class ShadowDisplayViewModel(application: Application) : AndroidViewModel(applic
         runAction(
             successMessage = R.string.shadow_display_input_sent,
             onSuccess = { agentSession.updateStep(app.getString(R.string.agent_session_interacting_step)) },
-        ) { controller.typeText(text) }
+        ) { ShadowDisplayTextInput.send(app, controller, text) }
     }
 
     fun capturePreview() {
