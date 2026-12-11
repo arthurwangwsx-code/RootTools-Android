@@ -21,3 +21,5 @@ signing.properties
 # Local iSpec bootstrap assets may contain unrelated service templates.
 /ispec/assets/
 /ispec/config.json
+
+/.local/
