@@ -136,7 +136,7 @@ USB Debugging 不是本轮重点，但必须进入状态模型，否则 ADB 页�
 
 ```text
 ADB · Remote Ready
-Root TCP 5555 · Tailscale 100.91.x.x
+Root TCP 5555 · Tailscale 100.64.x.x
 Native Wireless ON · TLS 37123
 ```
 
@@ -304,13 +304,13 @@ boot restore configured but last restore failed
 
 ```text
 Endpoint
-100.91.x.x:5555
+100.64.x.x:5555
 
 ADB command
-adb connect 100.91.x.x:5555
+adb connect 100.64.x.x:5555
 
 Root Tools deep link
-roottools://adb/connect?host=100.91.x.x&port=5555&transport=root-tcp
+roottools://adb/connect?host=100.64.x.x&port=5555&transport=root-tcp
 
 Custom prefix (Advanced)
 <prefix><endpoint>
@@ -633,7 +633,7 @@ ADB Control Center 只消费上述网络数据，不再新增第二套网络采�
 
 ```text
 5G · Tailscale ON
-100.91.x.x
+100.64.x.x
 ADB 5555 listening
 ```
 

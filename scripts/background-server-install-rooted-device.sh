@@ -3,7 +3,7 @@ set -euo pipefail
 
 SERIAL="${1:-${ROOTTOOLS_DEVICE_SERIAL:-}}"
 if [[ -z "$SERIAL" ]]; then
-  echo "Usage: $0 DEVICE_SERIAL (or set ROOTTOOLS_DEVICE_SERIAL)" >&2
+  echo "Usage: $0 DEVICE_SERIAL [APK] (or set ROOTTOOLS_DEVICE_SERIAL)" >&2
   exit 2
 fi
 APK="${2:-companion/background-server/build/outputs/apk/debug/background-server-debug.apk}"
