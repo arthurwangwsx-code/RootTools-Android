@@ -30,12 +30,12 @@
       }
     },
     "apply": {
-      "status": "done",
-      "updatedAt": "2026-12-12T09:35:33.973Z"
+      "status": "pending",
+      "updatedAt": "2026-12-12T11:49:10.662Z"
     },
     "code-review": {
-      "status": "done",
-      "updatedAt": "2026-12-12T09:35:35.038Z"
+      "status": "pending",
+      "updatedAt": "2026-12-12T11:49:09.927Z"
     }
   },
   "executionStartedAt": "2026-12-12T09:08:57.468Z",
@@ -83,6 +83,11 @@
         "status": "done",
         "finishedAt": "2026-12-12T09:35:33.972Z",
         "durationMs": 1593460
+      },
+      {
+        "id": "366c86cf-2fa7-4a6a-8a11-424654fe46e5",
+        "startedAt": "2026-12-12T11:49:10.662Z",
+        "status": "running"
       }
     ],
     "code-review": [
@@ -142,6 +147,14 @@
       "operation": "start",
       "checkedAt": "2026-12-12T09:35:34.364Z",
       "durationMs": 30.73199999999997,
+      "outcome": "accepted"
+    },
+    {
+      "stageId": "apply",
+      "runId": null,
+      "operation": "start",
+      "checkedAt": "2026-12-12T11:49:10.672Z",
+      "durationMs": 34.21870899999999,
       "outcome": "accepted"
     }
   ],

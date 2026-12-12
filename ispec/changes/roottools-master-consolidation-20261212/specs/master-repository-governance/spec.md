@@ -20,3 +20,10 @@
 #### Scenario: 本地整理完成
 - **WHEN** 检查与本次提交完成
 - **THEN** 重新检查工作树、唯一分支、唯一工作目录与恢复记录，不以 Git 成功替代设备验收
+
+### Requirement: Functional and semantic privacy acceptance before publication
+The project SHALL keep publication on hold until local master consolidation, required functional evidence and semantic privacy review of current and reachable historical artifacts are accepted independently.
+
+#### Scenario: Historical screenshots contain device observations
+- **WHEN** a screenshot shows device network endpoints or a trusted-host identity
+- **THEN** its publication remains blocked even if a secret scanner reports no credentials and the artifact was previously public

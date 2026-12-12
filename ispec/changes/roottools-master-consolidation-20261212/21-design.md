@@ -21,3 +21,6 @@ GitHub 当前 main 仍落后，远端 master/default-branch 协调单列。私�
 ## Migration Plan
 
 冻结原始身份 → 私有归档回读 → 差异审查 → 门禁验证 → 本次提交 → 已合入分支/历史目录退役 → 最终现场复核。
+
+## Publication acceptance correction
+Local ref/worktree retirement, product functional evidence and semantic privacy acceptance are independent gates. Historical screenshots require pixel review; secret scanning cannot clear visible network/device/host metadata. Publication remains on hold for the identified historical artifacts. Preserve originals and history; never automatically rewrite refs or change repository visibility.
