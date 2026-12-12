@@ -33,4 +33,25 @@
 
 ## 验证状态
 
-完整本地门禁等待运行结果；未通过之前不得宣称最终交付。物理设备、本地编译、源码提交与云端同步分别记账。本次不重新执行设备操作，原有产品 iSpec 待办继续保留。
+| 检查 | 结果 |
+|---|---|
+| 本次 iSpec strict | PASS |
+| 本次 quality_guard / security_guard | PASS；保留既有大文件与硬编码文案债务警告，未放宽阈值 |
+| 本次 Python 脚本测试 | 9 PASS |
+| 本次 CI YAML / master push | PASS；master/main 兼容 |
+| 原完整 scripts/build.sh 门禁 | 2026-12-11 15:17 UTC 完成，exit 0；覆盖主 App、privilege core、network inspection、companion 的所需测试、lint、Debug/Release、Kover 与 coverage guard |
+| 现有完整门禁与当前输入一致性 | 本次在共享门禁内逐项复核全部 572 个受控非治理输入；51 个原变更文件 SHA-256 完全匹配，其余文件与原 sourceBase Git blob 一致；原完整日志 SHA 和现存 Debug APK SHA 均匹配 |
+| 原门禁测试结果 | 344 tests，0 failures / errors；其中 App JVM 271 项。本次复用同产品输入的原始结果，没有将其计作新执行 |
+| 本次完整构建尝试 | BLOCKED_HOST_LOAD：exit 76，项目负载保护在 Gradle 启动前拒绝；完整保留失败测量回执，没有放宽门槛或绕过 wrapper |
+| 历史归档回读及正常退役 | PASS；3 个 worktree、3 个本地分支 |
+| 本地最终结构 | master 唯一本地分支、canonical 唯一 worktree，最终提交后复核干净状态 |
+
+原始完整门禁 `run-8b7a179d2cf6421c90675b77cc9ee1fa`；本次输入核验 `run-3fbf78ab63d949299ab59aa16f8349ac`。具体回读与源身份见本 change 的 `same-input-validation.json`；原始完整门禁仍归其原 change 所有，没有伪造本次构建成功记录。
+
+CI 修复提交 `7d52d05`，初步治理提交 `a88e330`。本次只修改 CI 和治理文档，没有新增或变更产品特权行为。当前代码的完整门禁覆盖由全量输入一致性验证保留；不声称新工具链或当前高负载环境的重新编译验收。
+
+## 验收边界与恢复
+
+本地审查、源码提交不等于 GitHub 同步或物理设备验收。没有推送、删除远端分支、修改 default branch、发布安装包或操作实体设备。现有三项产品 change 的 12 个未完成任务保持原状，包括背景文本、接管/断线、重启与长期运行边界。
+
+原目录均已移除；恢复时在新 staging 读取私有归档，不覆盖 canonical 工程。Git bundle 保留整理前 refs/OID；3 份完整归档及其逐文件 SHA-256、原补丁和真实执行收据位于本次私人证据目录。Git/tar 硬链接已经按内容回读验证。此为本机恢复保全，不声明独立云备份。

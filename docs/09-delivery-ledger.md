@@ -439,3 +439,7 @@ Samsung 记录：`docs/validation/agent-session-samsung-2026-08-25.md`。
 ## 2026-12-11 reviewed WIP and shadow Agent owner contract
 
 All existing capability/Tailscale/Samsung source WIP was reviewed with defects repaired, local full build/test/lint/coverage passed. Explicit session fencing and shared clipboard/operation serialization added. Generated service templates and raw device evidence remain private. New APK/MCP/long-term physical acceptance remains NOT RUN at this commit; see ispec/changes/roottools-shadow-agent-20261211.
+
+## 2026-12-12 本地 master 整理
+
+本地 Git 整理 PASS：保留全部既有 master 提交，审查并保全历史 WIP，正常退役 3 个 worktree 和 3 个已合入本地分支，固定单 canonical / master 规则并补上 master CI。静态、脚本与 iSpec 检查通过；572 个产品输入与已通过的完整门禁逐项匹配，复用其 344 项测试结果。本次重跑在 Gradle 启动前被高负载保护拒绝（exit 76），保留真实回执。未推送或操作设备；[完整审核与恢复边界](validation/2026-12-12-master-consolidation.md)。

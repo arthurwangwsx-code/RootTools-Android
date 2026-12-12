@@ -30,8 +30,12 @@
       }
     },
     "apply": {
-      "status": "pending",
-      "updatedAt": "2026-12-12T09:09:00.512Z"
+      "status": "done",
+      "updatedAt": "2026-12-12T09:35:33.973Z"
+    },
+    "code-review": {
+      "status": "done",
+      "updatedAt": "2026-12-12T09:35:35.038Z"
     }
   },
   "executionStartedAt": "2026-12-12T09:08:57.468Z",
@@ -76,7 +80,18 @@
       {
         "id": "ef2cc49b-b3b5-4c3a-ad20-5404939efb19",
         "startedAt": "2026-12-12T09:09:00.512Z",
-        "status": "running"
+        "status": "done",
+        "finishedAt": "2026-12-12T09:35:33.972Z",
+        "durationMs": 1593460
+      }
+    ],
+    "code-review": [
+      {
+        "id": "b77ab9c1-3bc0-4830-9e0b-9eae94d56f62",
+        "startedAt": "2026-12-12T09:35:34.356Z",
+        "status": "done",
+        "finishedAt": "2026-12-12T09:35:35.038Z",
+        "durationMs": 682
       }
     ]
   },
@@ -120,6 +135,52 @@
       "checkedAt": "2026-12-12T09:09:00.520Z",
       "durationMs": 31.507416999999975,
       "outcome": "accepted"
+    },
+    {
+      "stageId": "code-review",
+      "runId": null,
+      "operation": "start",
+      "checkedAt": "2026-12-12T09:35:34.364Z",
+      "durationMs": 30.73199999999997,
+      "outcome": "accepted"
+    }
+  ],
+  "measurementJournal": {
+    "version": 1,
+    "legacyIds": []
+  },
+  "runMeasurementStarts": [
+    {
+      "runId": null,
+      "stageId": "apply",
+      "category": "test",
+      "attemptId": "ef2cc49b-b3b5-4c3a-ad20-5404939efb19",
+      "id": "9287406a-f45f-480c-ad3e-5772f803429b",
+      "startedAt": "2026-12-12T09:31:57.855Z",
+      "executable": "bash",
+      "commandDigest": "09ca4cf2026b647198501f3c8e52820abc46c56be8dd099e437518ba68465e76",
+      "receiptPath": "full-local-gate.measure.json"
+    }
+  ],
+  "runMeasurements": [
+    {
+      "id": "9287406a-f45f-480c-ad3e-5772f803429b",
+      "runId": null,
+      "stageId": "apply",
+      "attemptId": "ef2cc49b-b3b5-4c3a-ad20-5404939efb19",
+      "commandDigest": "09ca4cf2026b647198501f3c8e52820abc46c56be8dd099e437518ba68465e76",
+      "category": "test",
+      "executable": "bash",
+      "startedAt": "2026-12-12T09:31:57.855Z",
+      "finishedAt": "2026-12-12T09:31:58.681Z",
+      "durationMs": 803.162292,
+      "exitCode": 76,
+      "signal": null,
+      "errorCode": null,
+      "receipt": {
+        "path": "full-local-gate.measure.json",
+        "sha256": "f56f006b4e30ef7f90fddfa2bea49e685aa9964439db6be4ab5065e008a1434e"
+      }
     }
   ]
 }
