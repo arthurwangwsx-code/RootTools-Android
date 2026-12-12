@@ -221,3 +221,20 @@ Review and validate changes, then commit scoped work directly on `master`. Befor
 ## 12. Historical privacy publication hold (2026-12-12)
 
 Historical validation screenshots contain device network endpoints, carrier information and a trusted-host name. Publication is ON HOLD until current files, reachable history and publication refs have an accepted semantic privacy review and remediation plan. Existing public availability does not clear these observations. Never treat a clean secret scan, matching GitHub SHA, or private repository visibility as full privacy acceptance. Preserve original evidence privately. Do not force-push, rewrite history, delete remote refs or change visibility without a separately approved concrete plan. Local consolidation, functional acceptance and privacy acceptance are independent requirements; publication requires all three.
+
+
+### Remediation execution and continuing acceptance (2026-12-12)
+
+The user authorized the reviewed follow-up workflow. The four existing GitHub
+branch/tag refs have been replaced with reviewed sanitized histories using exact
+OID leases and atomic readback. Raw observations remain in private local recovery
+material. Canonical master adopted the sanitized history with an identical full
+tree/index, retaining its sole local branch/worktree. Legacy automatic fetch is
+disabled to prevent reintroducing the old graph; preserve the disabled push URL.
+
+Current-tree and named-ref reachable-history privacy review has passed for this
+scope. Ordinary reviewed master synchronization may proceed using exact-input
+GitHub Verify evidence; it is not a new Release or physical-device acceptance.
+The old local host-load denial remains recorded. Platform-retained old objects,
+caches and third-party clones need separate follow-up; a ref rewrite does not
+prove their erasure. Keep all original product scenario limitations explicit.

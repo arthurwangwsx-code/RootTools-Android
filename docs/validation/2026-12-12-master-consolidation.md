@@ -88,3 +88,15 @@ ROOTTOOLS_DEVICE_SERIAL，不再默认连接个人设备。
 
 ### 本次验证结果
 质量、安全、9 项 Python 脚本测试、iSpec strict 均通过。两份脚本的语法与未指定设备时的拒绝行为通过；没有接触实体设备。4 个改动测试类的 JVM 重测被现有 host-load guard 在 Gradle 启动前拒绝（exit 76），未绕过；因此当前功能验证保持 PARTIAL，不能推送或声明新的完整门禁通过。生产模块共 421 个文件的 Git blob 与整理前完全一致。
+
+
+## 已执行的历史整改与云端回归（2026-12-12）
+
+- 用户授权后，RootTools 2 个分支与 2 个标签已按精确旧 OID lease 原子更新并逐项回读；发行 workflow 在标签变更期间临时停用，随后恢复 active，原 10 个附件和摘要保持一致，没有新增发行任务。
+- canonical 已接管脱敏 master f16083b7，完整 tree/index 与接管前逐字节一致；仍仅一个本地 master、一个 worktree，50 份原始验收材料保持私有保全。旧 legacy remote 的自动 fetch 已冻结，原 URL 和禁用 push 的绑定保留。
+- GitHub Verify 48980297119 在精确源码 1217b7f 上完整 SUCCESS：quality/security、9 项 Python 脚本测试、所声明 Gradle 单测/lint/Debug、Kover 和 coverage guard。当前 master 与该源码的 548 个受控输入完全一致（含 102 个测试源文件）；复用的是该 CI 实际执行结果，不将“测试文件数”当成用例数。
+- 两树只有治理资料和安装脚本 Usage 文案等差异，未发现 Git HEAD 注入产品构建字段。此次普通源码同步没有改动特权或产品运行逻辑。
+- 本机 Gradle 的 host-load 拒绝仍为真实 BLOCKED；本次云端结果不覆盖新的 Release 编译/签名、APK 逐字节复现、安装身份或真机全场景。既有原始 Release/真机证据及原产品待办保持其原边界。
+- 已发布命名 refs 的可达历史完成已知隐私整改；GitHub 保留的旧对象/缓存及他人 clone 仍需平台后续处置，不声称已从服务器彻底擦除。
+
+原始恢复包、独立语义检查、CAS 接管、workflow 状态和附件回读、548 输入清单及云端执行收据保存在本次受保护的本地证据区。没有上传原图、原始账号或主机观测。
