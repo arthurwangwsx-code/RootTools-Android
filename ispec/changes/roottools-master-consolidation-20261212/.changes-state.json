@@ -1,0 +1,125 @@
+{
+  "version": 1,
+  "stages": {
+    "proposal": {
+      "status": "done",
+      "updatedAt": "2026-12-12T09:08:57.851Z",
+      "evidence": {
+        "generatesPath": "10-proposal.md",
+        "generatesExists": true
+      }
+    },
+    "specs": {
+      "status": "done",
+      "updatedAt": "2026-12-12T09:08:58.626Z"
+    },
+    "design": {
+      "status": "done",
+      "updatedAt": "2026-12-12T09:08:59.407Z",
+      "evidence": {
+        "generatesPath": "21-design.md",
+        "generatesExists": true
+      }
+    },
+    "tasks": {
+      "status": "done",
+      "updatedAt": "2026-12-12T09:09:00.135Z",
+      "evidence": {
+        "generatesPath": "30-tasks.md",
+        "generatesExists": true
+      }
+    },
+    "apply": {
+      "status": "pending",
+      "updatedAt": "2026-12-12T09:09:00.512Z"
+    }
+  },
+  "executionStartedAt": "2026-12-12T09:08:57.468Z",
+  "attempts": {
+    "proposal": [
+      {
+        "id": "d8e5ec13-ef20-44cc-bc36-5e4979254ee3",
+        "startedAt": "2026-12-12T09:08:57.474Z",
+        "status": "done",
+        "finishedAt": "2026-12-12T09:08:57.851Z",
+        "durationMs": 377
+      }
+    ],
+    "specs": [
+      {
+        "id": "1ab94911-c453-4a03-b21b-a200a7125cde",
+        "startedAt": "2026-12-12T09:08:58.247Z",
+        "status": "done",
+        "finishedAt": "2026-12-12T09:08:58.625Z",
+        "durationMs": 378
+      }
+    ],
+    "design": [
+      {
+        "id": "f69b363e-838f-4c32-86b0-cab6aa00743c",
+        "startedAt": "2026-12-12T09:08:59.023Z",
+        "status": "done",
+        "finishedAt": "2026-12-12T09:08:59.406Z",
+        "durationMs": 383
+      }
+    ],
+    "tasks": [
+      {
+        "id": "e7e973fa-c4fa-4dba-bae7-58cc187edb63",
+        "startedAt": "2026-12-12T09:08:59.774Z",
+        "status": "done",
+        "finishedAt": "2026-12-12T09:09:00.134Z",
+        "durationMs": 360
+      }
+    ],
+    "apply": [
+      {
+        "id": "ef2cc49b-b3b5-4c3a-ad20-5404939efb19",
+        "startedAt": "2026-12-12T09:09:00.512Z",
+        "status": "running"
+      }
+    ]
+  },
+  "gateChecks": [
+    {
+      "stageId": "proposal",
+      "runId": null,
+      "operation": "start",
+      "checkedAt": "2026-12-12T09:08:57.481Z",
+      "durationMs": 35.58587499999999,
+      "outcome": "accepted"
+    },
+    {
+      "stageId": "specs",
+      "runId": null,
+      "operation": "start",
+      "checkedAt": "2026-12-12T09:08:58.256Z",
+      "durationMs": 34.98629199999999,
+      "outcome": "accepted"
+    },
+    {
+      "stageId": "design",
+      "runId": null,
+      "operation": "start",
+      "checkedAt": "2026-12-12T09:08:59.032Z",
+      "durationMs": 31.154999999999973,
+      "outcome": "accepted"
+    },
+    {
+      "stageId": "tasks",
+      "runId": null,
+      "operation": "start",
+      "checkedAt": "2026-12-12T09:08:59.782Z",
+      "durationMs": 29.30091699999997,
+      "outcome": "accepted"
+    },
+    {
+      "stageId": "apply",
+      "runId": null,
+      "operation": "start",
+      "checkedAt": "2026-12-12T09:09:00.520Z",
+      "durationMs": 31.507416999999975,
+      "outcome": "accepted"
+    }
+  ]
+}

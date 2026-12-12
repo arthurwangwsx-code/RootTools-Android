@@ -90,3 +90,5 @@
 - Developer Runtime / Termux / Agent execution plane
 
 所有新增卡片必须先在 `00-product-roadmap.md` 登记，再创建对应详情页和文档章节。
+
+- [2026-12-12 本地 master 整理与审核](validation/2026-12-12-master-consolidation.md)

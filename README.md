@@ -236,3 +236,9 @@ Samsung 只读验收（不会安装、重启或关闭 ADB）：
 ```bash
 bash scripts/validate-samsung.sh 100.64.0.10:5555
 ```
+
+## 本地开发与 Git 入口
+
+Android canonical checkout 为 `~/project/mobile-android/RootTools`，本地仅使用 `master` 串行开发与提交，不创建额外分支或 worktree。既有标签保留；远端历史分支由另行授权的同步工作处理。变更先审查，再通过项目质量、安全、单元测试、lint 和构建门禁。
+
+整理依据与恢复边界见 [2026-12-12 本地 master 整理](docs/validation/2026-12-12-master-consolidation.md)。

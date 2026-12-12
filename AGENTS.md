@@ -211,3 +211,9 @@ Use the project skills under `.codex/skills/` when the task matches. The detaile
 - Device validation: `.codex/skills/device-validation/SKILL.md`
 - Release: `.codex/skills/release/SKILL.md`
 
+
+## 11. Master-only local development (user decision, 2026-12-12)
+
+For this Android project, use `/Users/ai/project/mobile-android/RootTools` as the single canonical checkout and `master` as the only local development branch. The user's explicit project decision supersedes the general temporary named-branch workflow here. Do not create branches, worktrees, or checkout copies. Keep one source/Git writer and use the shared gate with `--checkout-lock on` for maintenance and development.
+
+Review and validate changes, then commit scoped work directly on `master`. Before retiring historical material, prove ancestor coverage and verify private recovery archives. Preserve tags, signing inputs, evidence and original WIP bytes. Never force-remove worktrees or erase unknown changes. Local cleanup does not authorize remote branch deletion, visibility changes, publication or device operations.
