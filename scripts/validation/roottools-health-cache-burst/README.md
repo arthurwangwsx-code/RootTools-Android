@@ -16,8 +16,8 @@ method=snapshot, arg=null, extras=null
 ```sh
 python3 scripts/validation/roottools-health-cache-burst/build.py \
   --jdk-root /opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home \
-  --sdk-root /Users/ai/Library/Android/sdk \
-  --output /Users/ai/.local/state/roottools-health-20261209/health-cache-burst-20261209
+  --sdk-root ~/Library/Android/sdk \
+  --output ~/.local/state/roottools-health-20261209/health-cache-burst-20261209
 ```
 
 输出目录必须尚不存在。配方用 javac 的 Java 8 target、严格编译诊断，以及 D8 的单线程/API 28 下限构建。JAR 仅有固定时间戳的 `classes.dex`，回读验证后记录 Java/配方、SDK/D8/JDK 文件、DEX、JAR 摘要和真实命令日志。不会构建或安装 App APK，也不下载工具。

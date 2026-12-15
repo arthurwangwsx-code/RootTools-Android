@@ -34,7 +34,7 @@ v1 的 SystemContext 探针已真实返回 snapshot_0 SecurityException、零健
 
     python3 scripts/validation/roottools-health-content-burst-v2/build.py \
       --jdk-root /opt/homebrew/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home \
-      --sdk-root /Users/ai/Library/Android/sdk \
+      --sdk-root ~/Library/Android/sdk \
       --output <new-absolute-private-directory>
 
 builder 拒绝覆盖已有输出，固定单线程 D8 与有界 JVM 内存，产出仅含本探针 classes.dex 的小 JAR；平台 content.jar 不复制、不打包。构建完成不代表实机通过，也不完成原 2.1/2.2 或 24/72 小时验收。
